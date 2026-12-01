@@ -128,8 +128,11 @@ export function JobDrawer({ id, sourceLabel, onClose, onChange }: Props) {
                 )}
                 {!!latest.content.addedSkills?.length && (
                   <>
-                    <h4>Added for this job</h4>
-                    <p className="muted">Be ready to talk about these: {latest.content.addedSkills.join(', ')}.</p>
+                    <h4>Skills to learn</h4>
+                    <p className="muted">
+                      Added to this CV because the job asks for them, but not in your own CV. Learn the basics before an interview:{' '}
+                      {latest.content.addedSkills.join(', ')}.
+                    </p>
                   </>
                 )}
                 <h4>Tailored summary</h4>

@@ -6,6 +6,7 @@ import { keywordCoverage } from '../cv/ats';
 import { CvSchema } from '../cv/cv.schema';
 import { renderCvDocx } from '../cv/docx.renderer';
 import { renderCvPdf } from '../cv/pdf.renderer';
+import { skillsToLearn } from '../cv/skills-to-learn';
 import { Public } from '../auth/token.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { SOURCE_LABELS } from '../sources';
@@ -68,6 +69,18 @@ export class JobsController {
       applications: Object.fromEntries(byApp.map((r) => [r.status, r._count._all])),
       lastRun,
     };
+  }
+
+  /** Skills added to your CVs that your base CV doesn't have, from jobs you may still apply to. */
+  @Get('skills-to-learn')
+  async skillsToLearn() {
+    const versions = await this.prisma.cvVersion.findMany({
+      where: { job: { status: { in: ['READY', 'APPLIED'] } } },
+      orderBy: { createdAt: 'desc' },
+      distinct: ['jobId'],
+      select: { content: true, job: { select: { id: true, title: true, company: true } } },
+    });
+    return skillsToLearn(versions);
   }
 
   @Get('jobs')

@@ -44,6 +44,12 @@ export interface Application {
   job?: Pick<JobSummary, 'id' | 'title' | 'company' | 'location' | 'isRemote' | 'url' | 'source' | 'score'>;
 }
 
+export interface SkillToLearn {
+  skill: string;
+  count: number;
+  jobs: { id: string; title: string; company: string }[];
+}
+
 export interface Stats {
   jobs: Partial<Record<JobStatus, number>>;
   applications: Partial<Record<ApplicationStatus, number>>;
@@ -118,6 +124,7 @@ export const api = {
     return json<{ items: JobSummary[]; total: number }>(`/jobs?${qs}`);
   },
   job: (id: string) => json<JobDetail>(`/jobs/${id}`),
+  skillsToLearn: () => json<SkillToLearn[]>('/skills-to-learn'),
   tailor: (id: string) => json<{ id: string }>(`/jobs/${id}/tailor`, { method: 'POST' }),
   skip: (id: string) => json(`/jobs/${id}/skip`, { method: 'POST' }),
   unskip: (id: string) => json(`/jobs/${id}/unskip`, { method: 'POST' }),

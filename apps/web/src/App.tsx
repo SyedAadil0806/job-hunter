@@ -4,14 +4,16 @@ import { JobDrawer } from './components/JobDrawer';
 import { JobsView } from './components/JobsView';
 import { Login } from './components/Login';
 import { RunNow } from './components/RunNow';
+import { SkillsToLearn } from './components/SkillsToLearn';
 import { Tracker } from './components/Tracker';
 
-type Tab = 'ready' | 'matches' | 'skipped' | 'tracker';
+type Tab = 'ready' | 'matches' | 'skipped' | 'tracker' | 'learn';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'ready', label: 'Ready to apply' },
   { id: 'matches', label: 'All matches' },
   { id: 'tracker', label: 'Applied' },
+  { id: 'learn', label: 'Skills to learn' },
   { id: 'skipped', label: 'Skipped' },
 ];
 
@@ -54,7 +56,9 @@ export function App() {
         ? (stats?.jobs.SCORED ?? 0) + (stats?.jobs.READY ?? 0)
         : t === 'tracker'
           ? stats?.jobs.APPLIED
-          : stats?.jobs.SKIPPED;
+          : t === 'skipped'
+            ? stats?.jobs.SKIPPED
+            : undefined;
 
   return (
     <div className="shell">
@@ -101,6 +105,7 @@ export function App() {
         {tab === 'matches' && <JobsView key="matches" sources={sources} onChange={refreshStats} showFilters empty="No scored jobs yet." />}
         {tab === 'skipped' && <JobsView key="skipped" status="SKIPPED" sources={sources} onChange={refreshStats} empty="Nothing skipped." />}
         {tab === 'tracker' && <Tracker sources={sources} onChange={refreshStats} />}
+        {tab === 'learn' && <SkillsToLearn onOpenJob={setLinkedJob} />}
       </main>
       {linkedJob && <JobDrawer id={linkedJob} sourceLabel={(s) => sources[s] ?? s} onClose={closeLinkedJob} onChange={refreshStats} />}
     </div>
