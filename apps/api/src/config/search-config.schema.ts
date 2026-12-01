@@ -14,6 +14,8 @@ export const SearchConfigSchema = z.object({
   onsiteLocations: z.array(z.string()).default([]),
   /** Remote jobs are dropped if their allowed regions say only one of these. */
   remoteRegionExclude: z.array(z.string()).default([]),
+  /** Extra searches sent only to Google Jobs in googleLocations, e.g. UAE startups and urgent hiring. */
+  localQueries: z.array(z.string()).default([]),
   /** Google Jobs (SerpApi) locations to search. */
   googleLocations: z.array(z.string()).default(['United Arab Emirates']),
   /** Adzuna country codes (Adzuna does not cover the UAE). */

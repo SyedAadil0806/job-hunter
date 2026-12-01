@@ -55,6 +55,8 @@ export function JobCard({ job, sourceLabel, onOpen, onChange }: Props) {
           <p className="muted">
             {job.company} · {job.location}
             {job.isRemote && <span className="chip remote">Remote</span>}
+            {job.tags.includes('urgent') && <span className="chip remote" title="The post says they are hiring urgently">Urgent</span>}
+            {job.tags.includes('startup') && <span className="chip remote" title="A startup: often open to juniors">Startup</span>}
           </p>
         </div>
       </div>

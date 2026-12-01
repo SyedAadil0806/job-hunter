@@ -78,6 +78,7 @@ Junior rules:
 - Up to 2 years required is a normal fit. 3 years is a stretch (role fit at most 3). 4+ years, or a senior, lead or architect role, is role fit 1 or 2.
 - Internships, graduate and trainee roles are welcome, paid or unpaid. Score them on skill fit. If an internship is only for current students, set hardStop, because the candidate has graduated.
 - The candidate lives in Sharjah, UAE. Jobs in the UAE can be on-site, hybrid or remote. Jobs elsewhere must be remote and open to the UAE or worldwide; a region lock is a hard stop.
+- Startups and posts that hire urgently or want immediate joiners often take juniors with less proof. If the post shows either (see its tags), count it as a plus for role fit.
 - Citizenship or nationality requirements the candidate can't meet are a hard stop.
 
 Evidence rules:
@@ -109,12 +110,16 @@ export function cvForScoring(cv: Cv): string {
     .join('\n\n');
 }
 
-export function jobForPrompt(job: Pick<Job, 'title' | 'company' | 'location' | 'isRemote' | 'description' | 'salary'>, maxChars = 6000) {
+export function jobForPrompt(
+  job: Pick<Job, 'title' | 'company' | 'location' | 'isRemote' | 'description' | 'salary'> & Partial<Pick<Job, 'tags'>>,
+  maxChars = 6000,
+) {
   return [
     `Title: ${job.title}`,
     `Company: ${job.company}`,
     `Location: ${job.location}${job.isRemote ? ' (remote)' : ''}`,
     job.salary ? `Salary: ${job.salary}` : '',
+    job.tags?.length ? `Tags: ${job.tags.join(', ')}` : '',
     `Description:\n${job.description.slice(0, maxChars)}`,
   ]
     .filter(Boolean)

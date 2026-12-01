@@ -102,6 +102,12 @@
     "europe only",
     "eu only"
   ],
+  "localQueries": [
+    "urgent hiring web developer",
+    "immediate joiner developer",
+    "startup software developer",
+    "junior developer startup"
+  ],
   "googleLocations": [
     "United Arab Emirates"
   ],

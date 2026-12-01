@@ -19,6 +19,7 @@ function fakeApi(body: unknown) {
 
 const config = {
   queries: ['react developer'],
+  localQueries: [],
   joobleLocations: ['Remote'],
   adzunaCountries: ['gb'],
   limits: { maxJobAgeDays: 21 },

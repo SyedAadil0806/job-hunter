@@ -11,6 +11,7 @@ export interface JobSummary {
   isRemote: boolean;
   url: string;
   salary: string | null;
+  tags: string[];
   postedAt: string | null;
   status: JobStatus;
   /** 1-5, one decimal */

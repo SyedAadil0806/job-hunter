@@ -22,6 +22,7 @@ const listSelect = {
   isRemote: true,
   url: true,
   salary: true,
+  tags: true,
   postedAt: true,
   status: true,
   score: true,
