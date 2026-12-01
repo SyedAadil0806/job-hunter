@@ -1,0 +1,132 @@
+# CLAUDE.md
+
+Notes for anyone (human or AI) working on this repo.
+
+## What it does
+
+Job Hunter is a one-person job search system for a junior software engineer in Sharjah, UAE, looking for jobs in the UAE or fully remote.
+
+Twice a day it:
+
+1. **Collects** jobs from job sites and Google Jobs (which includes LinkedIn, Bayt and GulfTalent listings).
+2. **Filters** them with cheap rules: role, seniority words, location, age.
+3. **Checks links** and removes jobs that are closed or too old.
+4. **Scores** each job 0-100 against the CV with AI, listing matched skills, missing skills and red flags.
+5. **Tailors** a CV (PDF and Word) and a cover letter for every job scoring 70 or more.
+6. **Sends a Telegram message** with the new matches.
+
+The user reviews jobs in a React dashboard (installable on Android), applies by hand, and tracks each application. **It never applies by itself.**
+
+It is also a portfolio piece: keep the code clean, typed, tested and easy to read.
+
+## Tech stack
+
+- **Language:** TypeScript everywhere, npm workspaces, Node 20+ (CI uses 22)
+- **API and pipeline:** NestJS 11, Prisma 6, PostgreSQL (Neon free tier), Zod
+- **AI:** Gemini (free, the default) or Claude (`AI_PROVIDER=claude`). All calls go through `AiService`, which asks for JSON matching a schema and checks it with Zod.
+- **CV files:** PDFKit (PDF) and docx (Word), both drawn from one shared layout
+- **Dashboard:** React 19 + Vite, plain CSS, installable web app
+- **Hosting (all free):** GitHub Actions runs the pipeline, Render hosts the API, Vercel hosts the dashboard, cron-job.org starts the runs on time
+- **Tests:** Node's built-in test runner via `tsx --test`
+
+## Folder structure
+
+```
+apps/api/
+  prisma/schema.prisma    database: Job, CvVersion, Application, PipelineRun
+  src/sources/            one class per job site (implements JobSource); index.ts lists them
+  src/jobs/               filter.ts (cheap rules + dedupe key), collector, liveness (link checks), REST controller
+  src/ai/                 ai.service (provider + model fallback), scoring.service, tailoring.service
+  src/cv/                 CV schema, tailor.merge (safety rules), cv.layout, PDF and Word renderers, ats.ts (keyword coverage)
+  src/pipeline/           pipeline.service (collect -> score -> tailor), run.ts (CLI), notify (Telegram), run-now (GitHub dispatch)
+  src/config/             loads cv/base-cv.json and cv/search-config.json (or the env vars below)
+  src/auth/               bearer token guard for the dashboard
+apps/web/src/             App, api.ts (typed client), components/ (JobsView, JobCard, JobDrawer, Tracker, RunNow, Login)
+cv/                       search-config.json (queries, filters, limits) and base-cv.example.json
+scripts/                  cv-secret.mjs (CV -> one-line secret), telegram-setup.mjs (find chat ID)
+.github/workflows/        ci.yml (typecheck, test, build), daily-job-hunt.yml (the pipeline run)
+render.yaml               Render blueprint for the API
+```
+
+## Pipeline status flow
+
+`Job.status`: `NEW` (collected) -> `FILTERED` (dropped by rules, age or a closed link) or `SCORED` -> `READY` (CV made) -> `APPLIED` or `SKIPPED`.
+After applying, `Application.status`: `APPLIED`, `INTERVIEW`, `OFFER`, `REJECTED`, `GHOSTED`, `WITHDRAWN`.
+
+Duplicates: `Job.dedupeKey` is a normalized `company|title`, unique in the database, so the same job from two sites is stored once. `(source, externalId)` is also unique.
+
+## Run it locally
+
+```bash
+npm install
+cp cv/base-cv.example.json cv/base-cv.json   # fill in the real CV (git-ignored)
+cp apps/api/.env.example apps/api/.env       # fill in the values below
+npm run ai:check      # tests the AI key and database
+npm run db:push       # creates the tables
+npm run pipeline      # one full run; or: npm run pipeline -w apps/api -- --only=collect,score
+npm run dev:api       # API on http://localhost:3000
+npm run dev:web       # dashboard on http://localhost:5173
+npm test              # unit tests
+npm run typecheck
+```
+
+### Environment variables
+
+`apps/api/.env` (see `apps/api/.env.example` for comments):
+
+| Variable | Needed? | What it is |
+|---|---|---|
+| `DATABASE_URL` | Yes | Postgres connection string (Neon, without pooling) |
+| `AI_PROVIDER` | No | `gemini` or `claude`; picks whichever key exists if unset |
+| `GEMINI_API_KEY` | For Gemini | Google AI Studio key |
+| `ANTHROPIC_API_KEY` | For Claude | Anthropic API key |
+| `GEMINI_SCORE_MODEL`, `GEMINI_TAILOR_MODEL`, `GEMINI_FALLBACK_MODELS`, `GEMINI_MIN_INTERVAL_MS` | No | Model choice, backups and rate limit pause |
+| `CLAUDE_SCORE_MODEL`, `CLAUDE_TAILOR_MODEL` | No | Claude models for scoring and tailoring |
+| `DASHBOARD_TOKEN` | For the API | Login token for the dashboard, 16+ characters |
+| `WEB_ORIGIN` | For the API | Dashboard address(es) allowed by CORS |
+| `BASE_CV_JSON` | In the cloud | The CV as one-line JSON; locally `cv/base-cv.json` is used instead |
+| `SEARCH_CONFIG_JSON`, `CV_DIR` | No | Override the search config or the cv/ folder |
+| `SERPAPI_KEY`, `GOOGLE_MAX_SEARCHES_PER_RUN` | No | Google Jobs via SerpApi |
+| `JOOBLE_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | No | Optional extra sources |
+| `DISABLE_REMOTIVE` | No | Skips Remotive (set on manual runs to respect its limit) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `DASHBOARD_URL` | No | Telegram message after each run |
+| `GITHUB_REPO`, `GITHUB_DISPATCH_TOKEN` | No | Lets the dashboard's Run now button start the workflow |
+
+`apps/web/.env`: `VITE_API_URL` (the API address).
+
+Never commit `.env` files or `cv/base-cv.json`. GitHub Actions logs are public, so never print secrets or the database address.
+
+## Conventions
+
+- Plain, simple English in code comments, docs and commit messages. Small commits with clear messages.
+- AI replies are always validated with Zod; one bad reply must only affect one job.
+- Anything that talks to an outside service fails safely: log it, add it to the run's errors, carry on.
+- Rules that protect the truth of the CV live in code with tests (`tailor.merge.ts`), not only in prompts.
+- New job site: a class implementing `JobSource` in `src/sources/`, added to `allSources()`.
+- New test files must be added to the `test` script in `apps/api/package.json`.
+- Schema changes use `prisma db push` (no migrations folder). The pipeline and Render run it on start.
+
+## Status
+
+### Done
+- Six sources (Remotive, Remote OK, Arbeitnow, Google Jobs, optional Adzuna and Jooble), each failing on its own
+- Rule filter: target titles, senior words, description deal-breakers, UAE on-site vs. truly remote, region locks, Emiratization roles, job age
+- Link check before scoring (404/410 or clear "closed" wording), with a warning instead of removal when unsure
+- AI scoring (0-100) and tailoring, Gemini model fallback, quota handling
+- ATS-friendly CV layout in PDF and Word, keyword coverage check, number-safety rules on tailored bullets and summary
+- Dashboard: job list, job detail, CV and cover letter downloads, skip/apply, application tracker, Run now
+- Telegram run summary, failure alerts, CI, deploy files for Render and Vercel, 60 unit tests
+
+### Half-done
+- **Claude API:** supported, but Gemini is the default everywhere (workflow, render.yaml).
+- **Tailoring adds skills the CV doesn't have** (`addedSkills`). They are shown in the dashboard as "Added for this job" but still go on the CV. Needs a truth check (see the career-ops plan).
+- **Scoring** is a single 0-100 number from one prompt, with no separate weighted factors. The prompt is tuned for junior roles in words only.
+- **Duplicates:** only exact `company|title`. Same job with a slightly different title, or reposts, are stored twice.
+- **Application tracking:** basic statuses and notes only, no dates per stage or follow-up reminders.
+- **Tests:** no tests for the scoring, tailoring or collector services, the controller, or the dashboard.
+- One stale comment in `schema.prisma` (`SCORED // scored by Claude`) although Gemini is usually used.
+
+### Left to do
+- Ideas from career-ops (planned): 1-5 weighted score with a short reason, a skip threshold, a skills truth check for tailoring, stronger "still open?" check, better statuses and duplicate removal
+- Follow-up reminders for applications
+- Database migrations instead of `db push`, once the schema settles
