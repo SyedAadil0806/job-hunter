@@ -1,7 +1,8 @@
 /**
  * The one score-to-action table. Scores are 1-5, decided by the AI as one
  * overall judgment (not a formula). Bands and cut-offs follow career-ops
- * (lib/score-action.mjs, MIT, https://github.com/career-ops-hq/career-ops).
+ * (lib/score-action.mjs, https://github.com/career-ops-hq/career-ops).
+ * MIT License, Copyright (c) 2026 Santiago Fernández de Valderrama. See THIRD_PARTY_NOTICES.md.
  */
 export const SCORE_MIN = 1;
 export const SCORE_MAX = 5;
