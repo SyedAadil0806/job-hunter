@@ -13,8 +13,12 @@ export interface JobSummary {
   salary: string | null;
   postedAt: string | null;
   status: JobStatus;
+  /** 1-5, one decimal */
   score: number | null;
   scoreReason: string | null;
+  scoreFactors: Record<string, { score: number | null; note: string }> | null;
+  scoreConfidence: 'low' | 'medium' | 'high' | null;
+  hardStop: boolean;
   matchedSkills: string[];
   missingSkills: string[];
   redFlags: string[];

@@ -114,7 +114,8 @@
   "limits": {
     "maxScorePerRun": 60,
     "maxTailorPerRun": 60,
-    "minScoreToTailor": 70,
+    "minScoreToTailor": 4.0,
+    "minScoreToShow": 3.0,
     "maxJobAgeDays": 7,
     "maxUndatedAgeDays": 30
   }

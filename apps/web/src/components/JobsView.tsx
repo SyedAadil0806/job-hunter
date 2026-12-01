@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, JobStatus, JobSummary } from '../api';
+import { MAYBE_MIN } from '../score';
 import { JobCard } from './JobCard';
 import { JobDrawer } from './JobDrawer';
 
@@ -15,7 +16,7 @@ export function JobsView({ status, sources, onChange, showFilters, empty }: Prop
   const [items, setItems] = useState<JobSummary[] | null>(null);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState('');
-  const [minScore, setMinScore] = useState(60);
+  const [minScore, setMinScore] = useState(MAYBE_MIN);
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -46,8 +47,8 @@ export function JobsView({ status, sources, onChange, showFilters, empty }: Prop
         <div className="filters">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title or company" aria-label="Search" />
           <label className="range">
-            Min score <strong>{minScore}</strong>
-            <input type="range" min={0} max={100} step={5} value={minScore} onChange={(e) => setMinScore(Number(e.target.value))} />
+            Min score <strong>{minScore.toFixed(1)}</strong>
+            <input type="range" min={1} max={5} step={0.5} value={minScore} onChange={(e) => setMinScore(Number(e.target.value))} />
           </label>
           <span className="muted">{total} jobs</span>
         </div>

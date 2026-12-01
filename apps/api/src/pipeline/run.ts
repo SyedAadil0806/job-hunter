@@ -29,7 +29,7 @@ async function main() {
         '',
         '### Ready to apply',
         ...(result.ready.length
-          ? result.ready.map((j) => `- **${j.score}** — [${j.title} @ ${j.company}](${j.url}) (${j.location})`)
+          ? result.ready.map((j) => `- **${j.score?.toFixed(1) ?? '-'}/5** — [${j.title} @ ${j.company}](${j.url}) (${j.location})`)
           : ['Nothing new today.']),
         ...(result.errors.length ? ['', '### Warnings', ...result.errors.map((e) => `- ${e}`)] : []),
       ];

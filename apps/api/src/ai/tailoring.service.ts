@@ -130,7 +130,7 @@ export class TailoringService {
   async tailorTop(limit: number, minScore: number): Promise<{ tailored: number; errors: string[] }> {
     if (limit <= 0) return { tailored: 0, errors: [] };
     const jobs = await this.prisma.job.findMany({
-      where: { status: 'SCORED', score: { gte: minScore }, cvVersions: { none: {} } },
+      where: { status: 'SCORED', score: { gte: minScore }, hardStop: false, cvVersions: { none: {} } },
       orderBy: { score: 'desc' },
       take: limit,
     });

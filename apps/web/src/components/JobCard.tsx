@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { api, JobSummary } from '../api';
+import { bandFor } from '../score';
 
-export function ScoreBadge({ score }: { score: number | null }) {
-  if (score === null) return <span className="score none">–</span>;
-  const tone = score >= 80 ? 'high' : score >= 65 ? 'mid' : 'low';
+export function ScoreBadge({ score, hardStop = false }: { score: number | null; hardStop?: boolean }) {
+  const band = bandFor(score, hardStop);
+  if (score === null || !band) return <span className="score none">–</span>;
+  const tone = band.id === 'strong_apply' || band.id === 'apply' ? 'high' : band.id === 'maybe' ? 'mid' : 'low';
   return (
-    <span className={`score ${tone}`} title="Match score">
-      {score}
+    <span className={`score ${tone}`} title={`${band.label}${hardStop ? ' (deal-breaker)' : ''}: ${score.toFixed(1)} out of 5`}>
+      {score.toFixed(1)}
     </span>
   );
 }
@@ -45,7 +47,7 @@ export function JobCard({ job, sourceLabel, onOpen, onChange }: Props) {
   return (
     <article className="card job">
       <div className="job-head">
-        <ScoreBadge score={job.score} />
+        <ScoreBadge score={job.score} hardStop={job.hardStop} />
         <div className="job-title">
           <button className="link-btn" onClick={onOpen}>
             <h3>{job.title}</h3>

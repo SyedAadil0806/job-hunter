@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, JobDetail } from '../api';
+import { bandFor, FACTOR_LABELS } from '../score';
 import { ScoreBadge } from './JobCard';
 
 interface Props {
@@ -63,7 +64,7 @@ export function JobDrawer({ id, sourceLabel, onClose, onChange }: Props) {
         {job && (
           <>
             <div className="job-head">
-              <ScoreBadge score={job.score} />
+              <ScoreBadge score={job.score} hardStop={job.hardStop} />
               <div>
                 <h2>{job.title}</h2>
                 <p className="muted">
@@ -74,6 +75,29 @@ export function JobDrawer({ id, sourceLabel, onClose, onChange }: Props) {
                 </p>
               </div>
             </div>
+
+            {job.score !== null && (
+              <>
+                <h4>
+                  {bandFor(job.score, job.hardStop)?.label}: {job.score.toFixed(1)} / 5
+                  {job.scoreConfidence && <span className="muted"> · {job.scoreConfidence} confidence</span>}
+                </h4>
+                {job.scoreReason && <p>{job.scoreReason}</p>}
+                {job.scoreFactors && (
+                  <table className="factors">
+                    <tbody>
+                      {Object.entries(job.scoreFactors).map(([k, f]) => (
+                        <tr key={k}>
+                          <th>{FACTOR_LABELS[k] ?? k}</th>
+                          <td>{f.score ?? '?'}</td>
+                          <td className="muted">{f.note}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </>
+            )}
 
             <h4>Cover letter</h4>
             {latest ? (

@@ -25,8 +25,10 @@ export const SearchConfigSchema = z.object({
     maxScorePerRun: z.number().int().positive().default(60),
     /** Max CVs tailored per run. Set it as high as maxScorePerRun so every good job gets a CV; leftovers wait for the next run. */
     maxTailorPerRun: z.number().int().nonnegative().default(60),
-    /** Only tailor jobs with at least this score (0-100). */
-    minScoreToTailor: z.number().int().min(0).max(100).default(70),
+    /** Only tailor jobs with at least this score (1-5). 4.0 is the Apply band, as in career-ops. */
+    minScoreToTailor: z.number().min(1).max(5).default(4),
+    /** The dashboard hides jobs below this score (1-5) by default. 3.0 is the Maybe band. */
+    minScoreToShow: z.number().min(1).max(5).default(3),
     /** Drop jobs posted more than this many days ago. */
     maxJobAgeDays: z.number().int().positive().default(7),
     /** Jobs with no posting date are kept this many days after we first find them. */

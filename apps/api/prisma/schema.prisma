@@ -9,12 +9,12 @@ datasource db {
 
 /// Where a job is in the pipeline.
 enum JobStatus {
-  NEW      // collected, not scored yet
+  NEW // collected, not scored yet
   FILTERED // dropped by the cheap keyword/location filter
-  SCORED   // scored by Claude
-  READY    // tailored CV + cover letter made, waiting for you to apply
-  APPLIED  // you applied (see Application)
-  SKIPPED  // you chose to skip it
+  SCORED // scored by the AI
+  READY // tailored CV + cover letter made, waiting for you to apply
+  APPLIED // you applied (see Application)
+  SKIPPED // you chose to skip it
 }
 
 /// What happened after you applied.
@@ -28,35 +28,42 @@ enum ApplicationStatus {
 }
 
 model Job {
-  id            String    @id @default(cuid())
-  source        String // remotive, remoteok, arbeitnow, adzuna, jooble, google
-  externalId    String
+  id           String    @id @default(cuid())
+  source       String // remotive, remoteok, arbeitnow, adzuna, jooble, google
+  externalId   String
   /// normalized "company|title" so the same job from two sites is stored once
-  dedupeKey     String    @unique
-  title         String
-  company       String
-  location      String
-  isRemote      Boolean   @default(false)
-  url           String
-  description   String
-  salary        String?
-  tags          String[]
-  postedAt      DateTime?
-  status        JobStatus @default(NEW)
-  filterReason  String?
+  dedupeKey    String    @unique
+  title        String
+  company      String
+  location     String
+  isRemote     Boolean   @default(false)
+  url          String
+  description  String
+  salary       String?
+  tags         String[]
+  postedAt     DateTime?
+  status       JobStatus @default(NEW)
+  filterReason String?
 
-  score         Int?
-  scoreReason   String?
-  matchedSkills String[]
-  missingSkills String[]
-  redFlags      String[]
-  scoredAt      DateTime?
+  /// 1-5, one decimal (see src/ai/score-bands.ts)
+  score           Float?
+  scoreReason     String?
+  /// the five 1-5 factors behind the score, each with a short note
+  scoreFactors    Json?
+  /// low | medium | high: how well the evidence supports the score
+  scoreConfidence String?
+  /// a deal-breaker: the band says Skip whatever the number
+  hardStop        Boolean   @default(false)
+  matchedSkills   String[]
+  missingSkills   String[]
+  redFlags        String[]
+  scoredAt        DateTime?
 
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  cvVersions    CvVersion[]
-  application   Application?
+  cvVersions  CvVersion[]
+  application Application?
 
   @@unique([source, externalId])
   @@index([status, score])
@@ -95,13 +102,13 @@ model Application {
 
 /// One row per pipeline run, so you can see what happened each day.
 model PipelineRun {
-  id          String    @id @default(cuid())
-  startedAt   DateTime  @default(now())
-  finishedAt  DateTime?
-  collected   Int       @default(0)
-  newJobs     Int       @default(0)
-  filtered    Int       @default(0)
-  scored      Int       @default(0)
-  tailored    Int       @default(0)
-  errors      String[]
+  id         String    @id @default(cuid())
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  collected  Int       @default(0)
+  newJobs    Int       @default(0)
+  filtered   Int       @default(0)
+  scored     Int       @default(0)
+  tailored   Int       @default(0)
+  errors     String[]
 }

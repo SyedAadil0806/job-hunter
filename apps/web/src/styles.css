@@ -156,3 +156,7 @@ input:focus, select:focus, .btn:focus-visible { outline: 2px solid var(--accent)
   .last-run { order: 3; width: 100%; margin: 0; }
   .grid { grid-template-columns: 1fr; }
 }
+
+.factors { border-collapse: collapse; font-size: 13px; width: 100%; margin-bottom: 8px; }
+.factors th { text-align: left; font-weight: 600; padding: 4px 8px 4px 0; white-space: nowrap; vertical-align: top; }
+.factors td { padding: 4px 8px 4px 0; vertical-align: top; }
