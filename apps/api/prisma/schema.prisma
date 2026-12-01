@@ -33,6 +33,8 @@ model Job {
   externalId   String
   /// normalized "company|title" so the same job from two sites is stored once
   dedupeKey    String    @unique
+  /// the job link without tracking codes (see src/jobs/url-key.ts); null when the link can't identify one job
+  urlKey       String?
   title        String
   company      String
   location     String
@@ -68,6 +70,7 @@ model Job {
   @@unique([source, externalId])
   @@index([status, score])
   @@index([createdAt])
+  @@index([urlKey])
 }
 
 model CvVersion {
