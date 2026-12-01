@@ -17,14 +17,17 @@ enum JobStatus {
   SKIPPED // you chose to skip it
 }
 
-/// What happened after you applied.
+/// What happened after you applied, in order. Merges career-ops' states with our own.
 enum ApplicationStatus {
-  APPLIED
+  APPLIED // application sent
+  RESPONDED // the company replied, before any interview
+  ASSESSMENT // online test, take-home task or screening call
   INTERVIEW
   OFFER
+  HIRED // you accepted the offer
   REJECTED
-  GHOSTED
-  WITHDRAWN
+  GHOSTED // no reply for weeks
+  WITHDRAWN // you pulled out
 }
 
 model Job {

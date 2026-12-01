@@ -1,6 +1,6 @@
 export type JobStatus = 'NEW' | 'FILTERED' | 'SCORED' | 'READY' | 'APPLIED' | 'SKIPPED';
-export type ApplicationStatus = 'APPLIED' | 'INTERVIEW' | 'OFFER' | 'REJECTED' | 'GHOSTED' | 'WITHDRAWN';
-export const APPLICATION_STATUSES: ApplicationStatus[] = ['APPLIED', 'INTERVIEW', 'OFFER', 'REJECTED', 'GHOSTED', 'WITHDRAWN'];
+export type ApplicationStatus = 'APPLIED' | 'RESPONDED' | 'ASSESSMENT' | 'INTERVIEW' | 'OFFER' | 'HIRED' | 'REJECTED' | 'GHOSTED' | 'WITHDRAWN';
+export const APPLICATION_STATUSES: ApplicationStatus[] = ['APPLIED', 'RESPONDED', 'ASSESSMENT', 'INTERVIEW', 'OFFER', 'HIRED', 'REJECTED', 'GHOSTED', 'WITHDRAWN'];
 
 export interface JobSummary {
   id: string;
