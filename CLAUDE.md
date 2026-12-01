@@ -11,8 +11,8 @@ Twice a day it:
 1. **Collects** jobs from job sites and Google Jobs (which includes LinkedIn, Bayt and GulfTalent listings).
 2. **Filters** them with cheap rules: role, seniority words, location, age.
 3. **Checks links** and removes jobs that are closed or too old.
-4. **Scores** each job 0-100 against the CV with AI, listing matched skills, missing skills and red flags.
-5. **Tailors** a CV (PDF and Word) and a cover letter for every job scoring 70 or more.
+4. **Scores** each job 1-5 against the CV with AI, the career-ops way: five factors, then one overall judgment, with a reason and confidence.
+5. **Tailors** a CV (PDF and Word) and a cover letter for every job scoring 4.0 or more (the Apply band).
 6. **Sends a Telegram message** with the new matches.
 
 The user reviews jobs in a React dashboard (installable on Android), applies by hand, and tracks each application. **It never applies by itself.**
@@ -50,10 +50,12 @@ render.yaml               Render blueprint for the API
 
 ## Pipeline status flow
 
-`Job.status`: `NEW` (collected) -> `FILTERED` (dropped by rules, age or a closed link) or `SCORED` -> `READY` (CV made) -> `APPLIED` or `SKIPPED`.
-After applying, `Application.status`: `APPLIED`, `INTERVIEW`, `OFFER`, `REJECTED`, `GHOSTED`, `WITHDRAWN`.
+Score bands (`src/ai/score-bands.ts`, from career-ops): 4.5+ strong apply, 4.0+ apply (gets a CV), 3.0+ maybe, below 3.0 skip (hidden by default). `hardStop` forces Skip.
 
-Duplicates: `Job.dedupeKey` is a normalized `company|title`, unique in the database, so the same job from two sites is stored once. `(source, externalId)` is also unique.
+`Job.status`: `NEW` (collected) -> `FILTERED` (dropped by rules, age or a closed link) or `SCORED` -> `READY` (CV made) -> `APPLIED` or `SKIPPED`.
+After applying, `Application.status`: `APPLIED`, `RESPONDED`, `ASSESSMENT`, `INTERVIEW`, `OFFER`, `HIRED`, `REJECTED`, `GHOSTED`, `WITHDRAWN`.
+
+Duplicates, three checks: `Job.dedupeKey` (normalized `company|title`, unique), `Job.urlKey` (the link without tracking codes, `src/jobs/url-key.ts`), and `(source, externalId)` (unique).
 
 ## Run it locally
 
@@ -104,29 +106,32 @@ Never commit `.env` files or `cv/base-cv.json`. GitHub Actions logs are public, 
 - Rules that protect the truth of the CV live in code with tests (`tailor.merge.ts`), not only in prompts.
 - New job site: a class implementing `JobSource` in `src/sources/`, added to `allSources()`.
 - New test files must be added to the `test` script in `apps/api/package.json`.
-- Schema changes use `prisma db push` (no migrations folder). The pipeline and Render run it on start.
+- Schema changes use `prisma db push` (no migrations folder). The pipeline and Render run it on start, after `prisma/upgrade.sql`, which holds data changes `db push` can't do. Every step there must be safe to run twice.
+- Code adapted from career-ops (MIT) is listed in `THIRD_PARTY_NOTICES.md`, and each such file points to it.
 
 ## Status
 
 ### Done
 - Six sources (Remotive, Remote OK, Arbeitnow, Google Jobs, optional Adzuna and Jooble), each failing on its own
 - Rule filter: target titles, senior words, description deal-breakers, UAE on-site vs. truly remote, region locks, Emiratization roles, job age
-- Link check before scoring (404/410 or clear "closed" wording), with a warning instead of removal when unsure
-- AI scoring (0-100) and tailoring, Gemini model fallback, quota handling
+- Link check before scoring, combining our rules with career-ops': 404/410, clear "closed" wording (curly quotes, "until filled" sentences handled), Apply button, redirects that lose the job id. A warning instead of removal when unsure.
+- AI scoring (1-5, five factors, bands, hard stops, confidence) and tailoring, Gemini model fallback, quota handling
+- Duplicate removal by company + title and by cleaned-up link
+- Urgent hiring and startup jobs get tags, extra UAE searches (`localQueries`) and a plus in role fit
+- Skills to learn: skills added to tailored CVs, counted across jobs, in their own tab
 - ATS-friendly CV layout in PDF and Word, keyword coverage check, number-safety rules on tailored bullets and summary
-- Dashboard: job list, job detail, CV and cover letter downloads, skip/apply, application tracker, Run now
-- Telegram run summary, failure alerts, CI, deploy files for Render and Vercel, 60 unit tests
+- Dashboard: job list, job detail with score factors, CV and cover letter downloads, skip/apply, application tracker (9 statuses), Skills to learn, Run now
+- Telegram run summary, failure alerts, CI, deploy files for Render and Vercel, 78 unit tests
 
 ### Half-done
 - **Claude API:** supported, but Gemini is the default everywhere (workflow, render.yaml).
-- **Tailoring adds skills the CV doesn't have** (`addedSkills`). They are shown in the dashboard as "Added for this job" but still go on the CV. Needs a truth check (see the career-ops plan).
-- **Scoring** is a single 0-100 number from one prompt, with no separate weighted factors. The prompt is tuned for junior roles in words only.
-- **Duplicates:** only exact `company|title`. Same job with a slightly different title, or reposts, are stored twice.
+- **Tailoring adds skills the CV doesn't have** (`addedSkills`), on purpose: the user chose this for ATS. They go in the skills section only (never in bullets) and are listed under Skills to learn.
+- **Duplicates:** reposts of the same job with a new link and a new title are still stored twice.
+- **Score factors** are new: jobs scored before them only have the converted 1-5 number.
 - **Application tracking:** basic statuses and notes only, no dates per stage or follow-up reminders.
 - **Tests:** no tests for the scoring, tailoring or collector services, the controller, or the dashboard.
-- One stale comment in `schema.prisma` (`SCORED // scored by Claude`) although Gemini is usually used.
 
 ### Left to do
-- Ideas from career-ops (planned): 1-5 weighted score with a short reason, a skip threshold, a skills truth check for tailoring, stronger "still open?" check, better statuses and duplicate removal
 - Follow-up reminders for applications
 - Database migrations instead of `db push`, once the schema settles
+- Repost detection (career-ops `detect-reposts.mjs`): same company and role listed again with a new link
