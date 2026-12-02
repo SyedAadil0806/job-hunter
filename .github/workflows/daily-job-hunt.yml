@@ -41,6 +41,10 @@ jobs:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}
+      # SearXNG on the homelab, reached over Tailscale. Skipped when these aren't set.
+      SEARXNG_URL: ${{ vars.SEARXNG_URL }}
+      SEARXNG_MAX_SEARCHES_PER_RUN: ${{ vars.SEARXNG_MAX_SEARCHES_PER_RUN || '4' }}
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
       # Remotive allows about 4 fetches a day, so only the 2 timer runs (trigger=schedule) use it.
       DISABLE_REMOTIVE: ${{ github.event_name == 'workflow_dispatch' && inputs.trigger != 'schedule' && 'true' || '' }}
     steps:
@@ -65,6 +69,17 @@ jobs:
           fi
 
       - run: npm ci
+
+      # Joins the tailnet as tag:ci, which the Tailscale policy lets reach only SearXNG.
+      # If it fails (or the homelab is off), the run goes on and that source reports an error.
+      - name: Join Tailscale for SearXNG
+        if: env.TS_OAUTH_CLIENT_ID != '' && env.SEARXNG_URL != ''
+        continue-on-error: true
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
 
       - name: Make sure database tables exist
         working-directory: apps/api
