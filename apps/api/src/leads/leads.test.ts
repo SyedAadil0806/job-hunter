@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildDigest } from '../pipeline/notify';
-import { keepLead, LeadsSchema, numberedResults } from './lead-extract';
+import { numberedResults } from '../sources/searxng.client';
+import { keepLead, LeadsSchema } from './lead-extract';
 
 const item = (over: object = {}) => ({
   index: 0,

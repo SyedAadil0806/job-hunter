@@ -49,6 +49,7 @@ async function main() {
         dashboardUrl: process.env.DASHBOARD_URL,
         followUps: due,
         newLeads: result.newLeads,
+        newEvents: result.newEvents,
       }),
     );
     // Only move reminders on once they reached you, so none gets lost.

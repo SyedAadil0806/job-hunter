@@ -7,6 +7,7 @@ import { TailoringService } from './ai/tailoring.service';
 import { TokenGuard } from './auth/token.guard';
 import { ContactsController } from './contacts/contacts.controller';
 import { ContactsService } from './contacts/contacts.service';
+import { EventsService } from './events/events.service';
 import { FollowUpsService } from './followups/followups.service';
 import { LeadsController } from './leads/leads.controller';
 import { LeadsService } from './leads/leads.service';
@@ -26,8 +27,8 @@ const envFiles = ['.env', '../../.env'];
 /** Services shared by the API server and the daily pipeline. */
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: envFiles }), PrismaModule],
-  providers: [AiService, ScoringService, TailoringService, CollectorService, LivenessService, PipelineService, ContactsService, OutreachService, FollowUpsService, LeadsService],
-  exports: [AiService, ScoringService, TailoringService, CollectorService, LivenessService, PipelineService, ContactsService, OutreachService, FollowUpsService, LeadsService],
+  providers: [AiService, ScoringService, TailoringService, CollectorService, LivenessService, PipelineService, ContactsService, OutreachService, FollowUpsService, LeadsService, EventsService],
+  exports: [AiService, ScoringService, TailoringService, CollectorService, LivenessService, PipelineService, ContactsService, OutreachService, FollowUpsService, LeadsService, EventsService],
 })
 export class PipelineModule {}
 
