@@ -15,6 +15,10 @@ const AUDIENCES: { id: Audience; label: string; search: string }[] = [
 
 const STATUS_LABEL: Record<OutreachStatus, string> = { DRAFT: 'Draft', SENT: 'Sent', REPLIED: 'Replied 🎉', NO_REPLY: 'No reply' };
 
+/** Same text as the API's nudgeText: a short follow-up written without the AI. */
+const nudge = (o: Outreach) =>
+  `Hi ${o.contact?.firstName ?? '[Name]'}, just bringing this back to the top of your inbox in case it got buried. No pressure at all, and thanks either way!`;
+
 const who = (o: Outreach) => (o.contact ? `${o.contact.firstName} ${o.contact.lastName}`.trim() : 'someone new');
 
 /** Draft a referral ask or a short note for this job, then copy it and send it yourself. */
@@ -151,6 +155,9 @@ function DraftCard({ draft, onChange, onRemove }: { draft: Outreach; onChange: (
           <>
             <button className="btn primary small" onClick={() => save({ status: 'REPLIED' })}>
               They replied
+            </button>
+            <button className="btn ghost small" onClick={() => copy('nudge', nudge(draft))} title="A short, polite reminder to send if they haven't replied">
+              {copied === 'nudge' ? 'Copied ✓' : 'Copy a follow-up'}
             </button>
             <button className="btn ghost small" onClick={() => save({ status: 'NO_REPLY' })}>
               Stop reminding me

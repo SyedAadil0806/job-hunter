@@ -42,6 +42,7 @@ apps/api/
   src/config/             loads cv/base-cv.json and cv/search-config.json (or the env vars below)
   src/contacts/           people you know: LinkedIn Connections.csv import, company matching, REST
   src/outreach/           AI message drafts (referral asks, short notes); placeholders filled locally
+  src/followups/          reminder rules and due follow-ups for messages and applications
   src/auth/               bearer token guard for the dashboard
 apps/web/src/             App, api.ts (typed client), components/ (JobsView, JobCard, JobDrawer, ReachOut, Tracker, People, SkillsToLearn, RunNow, Login)
 cv/                       search-config.json (queries, filters, limits) and base-cv.example.json
@@ -124,6 +125,7 @@ Never commit `.env` files or `cv/base-cv.json`. GitHub Actions logs are public, 
 - Skills to learn: skills added to tailored CVs, counted across jobs, in their own tab
 - Referral helper, part 1: contacts (LinkedIn import or by hand), matched to jobs by company; job cards, job details and Telegram show who you know. Contacts never go to the AI.
 - Referral helper, part 2: per-job message drafts (referral ask to someone you know, or a note to a founder, engineer or recruiter), a 300-character note plus a full message, LinkedIn people-search links, edit/copy/mark sent or replied. The AI writes [Name] and [My name].
+- Referral helper, part 3: Telegram follow-up reminders. Messages marked sent: after 5 days, then 4 more. Applications: after 10 days, then 7 more. At most two each, moved on only after Telegram accepted the message, and never shown in the public run summary.
 - ATS-friendly CV layout in PDF and Word, keyword coverage check, number-safety rules on tailored bullets and summary
 - Dashboard: job list, job detail with score factors, CV and cover letter downloads, skip/apply, application tracker (9 statuses), Skills to learn, Run now
 - Telegram run summary, failure alerts, CI, deploy files for Render and Vercel, 78 unit tests
@@ -133,11 +135,10 @@ Never commit `.env` files or `cv/base-cv.json`. GitHub Actions logs are public, 
 - **Tailoring adds skills the CV doesn't have** (`addedSkills`), on purpose: the user chose this for ATS. They go in the skills section only (never in bullets) and are listed under Skills to learn.
 - **Duplicates:** reposts of the same job with a new link and a new title are still stored twice.
 - **Score factors** are new: jobs scored before them only have the converted 1-5 number.
-- **Application tracking:** basic statuses and notes only, no dates per stage or follow-up reminders.
+- **Application tracking:** statuses, notes and follow-up reminders, but no dates per stage.
 - **Tests:** no tests for the scoring, tailoring or collector services, the controller, or the dashboard.
 
 ### Left to do
-- Referral helper parts 3-6: follow-up reminders, a people page with messages, startup funding leads, UAE tech meetups
-- Follow-up reminders for applications
+- Referral helper parts 4-6: a people page with messages, startup funding leads, UAE tech meetups
 - Database migrations instead of `db push`, once the schema settles
 - Repost detection (career-ops `detect-reposts.mjs`): same company and role listed again with a new link
