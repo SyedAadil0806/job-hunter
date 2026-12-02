@@ -12,11 +12,29 @@ export interface KnownContact {
   howKnown: string;
 }
 
+/** What to do next with someone (worked out by the API). */
+export type NextStep =
+  | { step: 'send_draft' }
+  | { step: 'follow_up' }
+  | { step: 'wait'; until: string }
+  | { step: 'keep_talking' }
+  | { step: 'ask_referral'; openJobs: number }
+  | { step: 'none' };
+
 export interface Contact extends KnownContact {
   company: string;
   email: string | null;
   notes: string | null;
   source: 'LINKEDIN' | 'MANUAL';
+  openJobs: number;
+  next: NextStep;
+  outreaches: { status: OutreachStatus; sentAt: string | null; followUpAt: string | null; createdAt: string }[];
+  _count: { outreaches: number };
+}
+
+export interface ContactDetail extends Omit<Contact, 'outreaches' | 'openJobs' | '_count'> {
+  outreaches: { id: string; kind: Outreach['kind']; status: OutreachStatus; sentAt: string | null; followUpAt: string | null; createdAt: string; job: { id: string; title: string; company: string } | null }[];
+  jobs: { id: string; title: string; company: string; status: JobStatus; score: number | null }[];
 }
 
 export type ContactInput = Partial<Pick<Contact, 'lastName' | 'position' | 'linkedinUrl' | 'email' | 'howKnown' | 'notes'>> & {
@@ -39,6 +57,8 @@ export interface Outreach {
   followUpAt: string | null;
   createdAt: string;
   contact: { id: string; firstName: string; lastName: string; linkedinUrl: string | null } | null;
+  /** Only on the all-messages list. */
+  job?: { id: string; title: string; company: string } | null;
 }
 
 export interface JobSummary {
@@ -174,6 +194,9 @@ export const api = {
     json<Outreach>(`/outreach/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   removeOutreach: (id: string) => json(`/outreach/${id}`, { method: 'DELETE' }),
   contacts: (q?: string) => json<Contact[]>(`/contacts${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+  contact: (id: string) => json<ContactDetail>(`/contacts/${id}`),
+  updateContact: (id: string, body: Partial<ContactInput>) => json<Contact>(`/contacts/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  allOutreach: (status?: OutreachStatus) => json<Outreach[]>(`/outreach${status ? `?status=${status}` : ''}`),
   addContact: (body: ContactInput) => json<Contact>('/contacts', { method: 'POST', body: JSON.stringify(body) }),
   removeContact: (id: string) => json(`/contacts/${id}`, { method: 'DELETE' }),
   importContacts: (csv: string) =>

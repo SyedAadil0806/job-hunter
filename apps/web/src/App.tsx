@@ -108,7 +108,7 @@ export function App() {
         {tab === 'skipped' && <JobsView key="skipped" status="SKIPPED" sources={sources} onChange={refreshStats} empty="Nothing skipped." />}
         {tab === 'tracker' && <Tracker sources={sources} onChange={refreshStats} />}
         {tab === 'learn' && <SkillsToLearn onOpenJob={setLinkedJob} />}
-        {tab === 'people' && <People />}
+        {tab === 'people' && <People onOpenJob={setLinkedJob} />}
       </main>
       {linkedJob && <JobDrawer id={linkedJob} sourceLabel={(s) => sources[s] ?? s} onClose={closeLinkedJob} onChange={refreshStats} />}
     </div>

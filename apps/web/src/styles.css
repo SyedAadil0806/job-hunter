@@ -184,3 +184,14 @@ input:focus, select:focus, .btn:focus-visible { outline: 2px solid var(--accent)
 .status-sent { color: var(--mid); }
 .status-replied { color: var(--high); }
 .status-no_reply { color: var(--low); }
+
+.subtabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.next-step { margin: 6px 0 0; font-size: 14px; }
+.person-detail { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.person-detail h4 { margin: 14px 0 6px; }
+.draft-label input { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: inherit; box-sizing: border-box; }
+.link-btn.underline { text-decoration: underline; }
+.filter-chips { margin-bottom: 12px; }
+.filter-chips .chip { cursor: pointer; font: inherit; font-size: 13px; border: 1px solid transparent; color: inherit; }
+.filter-chips .chip.active { border-color: currentColor; font-weight: 600; }
+.message-preview { margin: 6px 0 0; white-space: pre-wrap; }

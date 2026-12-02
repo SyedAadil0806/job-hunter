@@ -11,6 +11,11 @@ export class ContactsController {
     return this.contacts.list(q);
   }
 
+  @Get(':id')
+  get(@Param('id') id: string) {
+    return this.contacts.get(id);
+  }
+
   @Post()
   create(@Body() body: CreateContactDto) {
     return this.contacts.create(body);

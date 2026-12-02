@@ -45,3 +45,17 @@ test("reads LinkedIn's Connections.csv, skipping the notes and people with no co
 test('a file that is not Connections.csv gives a clear error', () => {
   assert.throws(() => parseLinkedInConnections('Name,Job\nA,B'), /First Name/);
 });
+
+test('the next step with someone follows your latest message and their open jobs', async () => {
+  const { nextStep } = await import('./next-step');
+  const now = new Date('2026-12-02T00:00:00Z');
+  const later = new Date('2026-12-06T00:00:00Z');
+  assert.deepEqual(nextStep(undefined, 2, now), { step: 'ask_referral', openJobs: 2 });
+  assert.deepEqual(nextStep(undefined, 0, now), { step: 'none' });
+  assert.deepEqual(nextStep({ status: 'DRAFT', followUpAt: null }, 1, now), { step: 'send_draft' });
+  assert.deepEqual(nextStep({ status: 'SENT', followUpAt: later }, 1, now), { step: 'wait', until: later });
+  assert.deepEqual(nextStep({ status: 'SENT', followUpAt: now }, 1, now), { step: 'follow_up' });
+  assert.deepEqual(nextStep({ status: 'SENT', followUpAt: null }, 1, now), { step: 'none' }); // reminders are over
+  assert.deepEqual(nextStep({ status: 'REPLIED', followUpAt: null }, 0, now), { step: 'keep_talking' });
+  assert.deepEqual(nextStep({ status: 'NO_REPLY', followUpAt: null }, 1, now), { step: 'ask_referral', openJobs: 1 });
+});

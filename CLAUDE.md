@@ -126,6 +126,7 @@ Never commit `.env` files or `cv/base-cv.json`. GitHub Actions logs are public, 
 - Referral helper, part 1: contacts (LinkedIn import or by hand), matched to jobs by company; job cards, job details and Telegram show who you know. Contacts never go to the AI.
 - Referral helper, part 2: per-job message drafts (referral ask to someone you know, or a note to a founder, engineer or recruiter), a 300-character note plus a full message, LinkedIn people-search links, edit/copy/mark sent or replied. The AI writes [Name] and [My name].
 - Referral helper, part 3: Telegram follow-up reminders. Messages marked sent: after 5 days, then 4 more. Applications: after 10 days, then 7 more. At most two each, moved on only after Telegram accepted the message, and never shown in the public run summary.
+- Referral helper, part 4: People page with each person's next step (send draft, wait, follow up, keep talking, ask for a referral), open jobs at their company, notes, message history, and a Messages view filtered by status.
 - ATS-friendly CV layout in PDF and Word, keyword coverage check, number-safety rules on tailored bullets and summary
 - Dashboard: job list, job detail with score factors, CV and cover letter downloads, skip/apply, application tracker (9 statuses), Skills to learn, Run now
 - Telegram run summary, failure alerts, CI, deploy files for Render and Vercel, 78 unit tests
@@ -139,6 +140,6 @@ Never commit `.env` files or `cv/base-cv.json`. GitHub Actions logs are public, 
 - **Tests:** no tests for the scoring, tailoring or collector services, the controller, or the dashboard.
 
 ### Left to do
-- Referral helper parts 4-6: a people page with messages, startup funding leads, UAE tech meetups
+- Referral helper parts 5-6: startup funding leads, UAE tech meetups
 - Database migrations instead of `db push`, once the schema settles
 - Repost detection (career-ops `detect-reposts.mjs`): same company and role listed again with a new link
