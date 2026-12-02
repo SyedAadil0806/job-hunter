@@ -1,10 +1,15 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
-import { DraftOutreachDto, UpdateOutreachDto } from './outreach.dto';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { DraftOutreachDto, ListOutreachQuery, UpdateOutreachDto } from './outreach.dto';
 import { OutreachService } from './outreach.service';
 
 @Controller()
 export class OutreachController {
   constructor(private readonly outreach: OutreachService) {}
+
+  @Get('outreach')
+  list(@Query() q: ListOutreachQuery) {
+    return this.outreach.list(q.status);
+  }
 
   @Get('jobs/:id/outreach')
   forJob(@Param('id') id: string) {

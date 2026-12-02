@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { companyKey } from './company-key';
 import { parseLinkedInConnections } from './linkedin-csv';
+import { nextStep } from './next-step';
 
 /** What a job card shows about someone you know there. */
 export const contactSummary = {
@@ -46,9 +47,10 @@ const keyFor = (c: ContactInput) => profileKey(c.linkedinUrl) ?? nameKey(c.first
 export class ContactsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  list(q?: string) {
+  /** People, each with their latest message and how many jobs are open at their company. */
+  async list(q?: string) {
     const words = q?.trim();
-    return this.prisma.contact.findMany({
+    const contacts = await this.prisma.contact.findMany({
       where: words
         ? {
             OR: [
@@ -61,7 +63,49 @@ export class ContactsService {
         : undefined,
       orderBy: [{ company: 'asc' }, { firstName: 'asc' }],
       take: 500,
+      include: {
+        outreaches: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, sentAt: true, followUpAt: true, createdAt: true } },
+        _count: { select: { outreaches: true } },
+      },
     });
+    const openJobs = await this.openJobsByCompany();
+    return contacts.map((c) => {
+      const open = openJobs.get(c.companyKey)?.length ?? 0;
+      return { ...c, openJobs: open, next: nextStep(c.outreaches[0], open) };
+    });
+  }
+
+  /** One person: your messages to them and the open jobs at their company. */
+  async get(id: string) {
+    const contact = await this.prisma.contact.findUnique({
+      where: { id },
+      include: {
+        outreaches: {
+          orderBy: { createdAt: 'desc' },
+          select: { id: true, kind: true, status: true, sentAt: true, followUpAt: true, createdAt: true, job: { select: { id: true, title: true, company: true } } },
+        },
+      },
+    });
+    if (!contact) throw new NotFoundException('Contact not found');
+    const openJobs = await this.openJobsByCompany();
+    const jobs = openJobs.get(contact.companyKey) ?? [];
+    return { ...contact, jobs, next: nextStep(contact.outreaches[0], jobs.length) };
+  }
+
+  /** Jobs you might still act on, grouped by company key. */
+  private async openJobsByCompany() {
+    const jobs = await this.prisma.job.findMany({
+      where: { status: { in: ['SCORED', 'READY', 'APPLIED'] } },
+      select: { id: true, title: true, company: true, status: true, score: true },
+      orderBy: { score: { sort: 'desc', nulls: 'last' } },
+      take: 1000,
+    });
+    const map = new Map<string, typeof jobs>();
+    for (const j of jobs) {
+      const key = companyKey(j.company);
+      if (key) map.set(key, [...(map.get(key) ?? []), j]);
+    }
+    return map;
   }
 
   create(input: ContactInput) {

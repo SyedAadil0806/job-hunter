@@ -55,6 +55,19 @@ export class OutreachService {
     private readonly ai: AiService,
   ) {}
 
+  /** All messages, newest first, optionally only one status. */
+  list(status?: OutreachStatus) {
+    return this.prisma.outreach.findMany({
+      where: status ? { status } : undefined,
+      orderBy: [{ updatedAt: 'desc' }],
+      take: 300,
+      include: {
+        contact: { select: { id: true, firstName: true, lastName: true, linkedinUrl: true } },
+        job: { select: { id: true, title: true, company: true } },
+      },
+    });
+  }
+
   forJob(jobId: string) {
     return this.prisma.outreach.findMany({
       where: { jobId },
