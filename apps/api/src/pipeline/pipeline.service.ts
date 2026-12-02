@@ -4,6 +4,8 @@ import { ScoringService } from '../ai/scoring.service';
 import { TailoringService } from '../ai/tailoring.service';
 import { loadBaseCv, loadSearchConfig } from '../config/profile.loader';
 import { CollectorService } from '../jobs/collector.service';
+import { companyKey } from '../contacts/company-key';
+import { ContactsService } from '../contacts/contacts.service';
 import { LivenessService } from '../jobs/liveness.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -20,6 +22,7 @@ export class PipelineService {
     private readonly scoring: ScoringService,
     private readonly tailoring: TailoringService,
     private readonly ai: AiService,
+    private readonly contacts: ContactsService,
   ) {}
 
   /** The daily run: collect -> score -> tailor. Each step is optional. */
@@ -76,7 +79,14 @@ export class PipelineService {
       orderBy: { score: 'desc' },
       select: { id: true, url: true, title: true, company: true, location: true, score: true },
     });
+    const known = await this.contacts.atCompanies(newlyReady.map((j) => j.company));
+    const withContacts = newlyReady.map((j) => {
+      const people = known.get(companyKey(j.company)) ?? [];
+      if (!people.length) return j;
+      const first = `${people[0].firstName} ${people[0].lastName}`.trim();
+      return { ...j, knows: people.length > 1 ? `${first} and ${people.length - 1} more` : first };
+    });
     this.log.log(`done: ${JSON.stringify(stats)}${errors.length ? `, ${errors.length} warnings` : ''}`);
-    return { ...stats, errors, ready, newlyReady };
+    return { ...stats, errors, ready, newlyReady: withContacts };
   }
 }

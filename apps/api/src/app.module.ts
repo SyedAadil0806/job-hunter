@@ -5,6 +5,8 @@ import { AiService } from './ai/ai.service';
 import { ScoringService } from './ai/scoring.service';
 import { TailoringService } from './ai/tailoring.service';
 import { TokenGuard } from './auth/token.guard';
+import { ContactsController } from './contacts/contacts.controller';
+import { ContactsService } from './contacts/contacts.service';
 import { CollectorService } from './jobs/collector.service';
 import { JobsController } from './jobs/jobs.controller';
 import { LivenessService } from './jobs/liveness.service';
@@ -19,15 +21,15 @@ const envFiles = ['.env', '../../.env'];
 /** Services shared by the API server and the daily pipeline. */
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: envFiles }), PrismaModule],
-  providers: [AiService, ScoringService, TailoringService, CollectorService, LivenessService, PipelineService],
-  exports: [AiService, ScoringService, TailoringService, CollectorService, LivenessService, PipelineService],
+  providers: [AiService, ScoringService, TailoringService, CollectorService, LivenessService, PipelineService, ContactsService],
+  exports: [AiService, ScoringService, TailoringService, CollectorService, LivenessService, PipelineService, ContactsService],
 })
 export class PipelineModule {}
 
 /** The HTTP API used by the dashboard. */
 @Module({
   imports: [PipelineModule],
-  controllers: [JobsController, RunNowController],
+  controllers: [JobsController, RunNowController, ContactsController],
   providers: [RunNowService, { provide: APP_GUARD, useClass: TokenGuard }],
 })
 export class AppModule {}

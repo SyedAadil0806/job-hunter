@@ -2,6 +2,28 @@ export type JobStatus = 'NEW' | 'FILTERED' | 'SCORED' | 'READY' | 'APPLIED' | 'S
 export type ApplicationStatus = 'APPLIED' | 'RESPONDED' | 'ASSESSMENT' | 'INTERVIEW' | 'OFFER' | 'HIRED' | 'REJECTED' | 'GHOSTED' | 'WITHDRAWN';
 export const APPLICATION_STATUSES: ApplicationStatus[] = ['APPLIED', 'RESPONDED', 'ASSESSMENT', 'INTERVIEW', 'OFFER', 'HIRED', 'REJECTED', 'GHOSTED', 'WITHDRAWN'];
 
+/** Someone you know at a job's company. */
+export interface KnownContact {
+  id: string;
+  firstName: string;
+  lastName: string;
+  position: string | null;
+  linkedinUrl: string | null;
+  howKnown: string;
+}
+
+export interface Contact extends KnownContact {
+  company: string;
+  email: string | null;
+  notes: string | null;
+  source: 'LINKEDIN' | 'MANUAL';
+}
+
+export type ContactInput = Partial<Pick<Contact, 'lastName' | 'position' | 'linkedinUrl' | 'email' | 'howKnown' | 'notes'>> & {
+  firstName: string;
+  company: string;
+};
+
 export interface JobSummary {
   id: string;
   source: string;
@@ -26,6 +48,8 @@ export interface JobSummary {
   createdAt: string;
   application: { id: string; status: ApplicationStatus; appliedAt: string } | null;
   _count: { cvVersions: number };
+  /** Up to 3 people you know at this company. */
+  contacts: KnownContact[];
 }
 
 export interface JobDetail extends Omit<JobSummary, '_count' | 'application'> {
@@ -126,6 +150,11 @@ export const api = {
   },
   job: (id: string) => json<JobDetail>(`/jobs/${id}`),
   skillsToLearn: () => json<SkillToLearn[]>('/skills-to-learn'),
+  contacts: (q?: string) => json<Contact[]>(`/contacts${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+  addContact: (body: ContactInput) => json<Contact>('/contacts', { method: 'POST', body: JSON.stringify(body) }),
+  removeContact: (id: string) => json(`/contacts/${id}`, { method: 'DELETE' }),
+  importContacts: (csv: string) =>
+    json<{ read: number; added: number; updated: number }>('/contacts/import', { method: 'POST', body: JSON.stringify({ csv }) }),
   tailor: (id: string) => json<{ id: string }>(`/jobs/${id}/tailor`, { method: 'POST' }),
   skip: (id: string) => json(`/jobs/${id}/skip`, { method: 'POST' }),
   unskip: (id: string) => json(`/jobs/${id}/unskip`, { method: 'POST' }),

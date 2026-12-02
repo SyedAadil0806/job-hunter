@@ -33,15 +33,16 @@ It is also a portfolio piece: keep the code clean, typed, tested and easy to rea
 
 ```
 apps/api/
-  prisma/schema.prisma    database: Job, CvVersion, Application, PipelineRun
+  prisma/schema.prisma    database: Job, CvVersion, Application, PipelineRun, Contact
   src/sources/            one class per job site (implements JobSource); index.ts lists them
   src/jobs/               filter.ts (cheap rules + dedupe key), collector, liveness (link checks), REST controller
   src/ai/                 ai.service (provider + model fallback), scoring.service, tailoring.service
   src/cv/                 CV schema, tailor.merge (safety rules), cv.layout, PDF and Word renderers, ats.ts (keyword coverage)
   src/pipeline/           pipeline.service (collect -> score -> tailor), run.ts (CLI), notify (Telegram), run-now (GitHub dispatch)
   src/config/             loads cv/base-cv.json and cv/search-config.json (or the env vars below)
+  src/contacts/           people you know: LinkedIn Connections.csv import, company matching, REST
   src/auth/               bearer token guard for the dashboard
-apps/web/src/             App, api.ts (typed client), components/ (JobsView, JobCard, JobDrawer, Tracker, RunNow, Login)
+apps/web/src/             App, api.ts (typed client), components/ (JobsView, JobCard, JobDrawer, Tracker, People, SkillsToLearn, RunNow, Login)
 cv/                       search-config.json (queries, filters, limits) and base-cv.example.json
 scripts/                  cv-secret.mjs (CV -> one-line secret), telegram-setup.mjs (find chat ID)
 .github/workflows/        ci.yml (typecheck, test, build), daily-job-hunt.yml (the pipeline run)
@@ -120,6 +121,7 @@ Never commit `.env` files or `cv/base-cv.json`. GitHub Actions logs are public, 
 - Duplicate removal by company + title and by cleaned-up link
 - Urgent hiring and startup jobs get tags, extra UAE searches (`localQueries`) and a plus in role fit
 - Skills to learn: skills added to tailored CVs, counted across jobs, in their own tab
+- Referral helper, part 1: contacts (LinkedIn import or by hand), matched to jobs by company; job cards, job details and Telegram show who you know. Contacts never go to the AI.
 - ATS-friendly CV layout in PDF and Word, keyword coverage check, number-safety rules on tailored bullets and summary
 - Dashboard: job list, job detail with score factors, CV and cover letter downloads, skip/apply, application tracker (9 statuses), Skills to learn, Run now
 - Telegram run summary, failure alerts, CI, deploy files for Render and Vercel, 78 unit tests
@@ -133,6 +135,7 @@ Never commit `.env` files or `cv/base-cv.json`. GitHub Actions logs are public, 
 - **Tests:** no tests for the scoring, tailoring or collector services, the controller, or the dashboard.
 
 ### Left to do
+- Referral helper parts 2-6: message drafts (AI writes "[Name]", filled in locally), follow-up reminders, a people page with messages, startup funding leads, UAE tech meetups
 - Follow-up reminders for applications
 - Database migrations instead of `db push`, once the schema settles
 - Repost detection (career-ops `detect-reposts.mjs`): same company and role listed again with a new link

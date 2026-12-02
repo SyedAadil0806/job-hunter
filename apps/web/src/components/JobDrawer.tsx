@@ -76,6 +76,30 @@ export function JobDrawer({ id, sourceLabel, onClose, onChange }: Props) {
               </div>
             </div>
 
+            {job.contacts.length > 0 && (
+              <>
+                <h4>People you know here</h4>
+                <p className="muted">Ask one of them for a referral before you apply. A referral is often worth more than the CV.</p>
+                <ul className="contacts">
+                  {job.contacts.map((c) => (
+                    <li key={c.id}>
+                      <strong>{`${c.firstName} ${c.lastName}`.trim()}</strong>
+                      {c.position && <span className="muted">, {c.position}</span>}
+                      <span className="muted"> · {c.howKnown}</span>
+                      {c.linkedinUrl && (
+                        <>
+                          {' · '}
+                          <a href={c.linkedinUrl} target="_blank" rel="noreferrer">
+                            LinkedIn ↗
+                          </a>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
             {job.score !== null && (
               <>
                 <h4>
