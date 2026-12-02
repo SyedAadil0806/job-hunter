@@ -64,9 +64,19 @@ export function parseDay(s: string | null): Date | null {
  * and Telegram says to check the date.
  */
 export function keepEvent(item: EventItem, resultCount: number, now = new Date(), withinDays = 30): boolean {
-  if (!item.isSingleEvent || !item.forDevelopers || !item.isUae || item.index >= resultCount) return false;
+  return dropReason(item, resultCount, now, withinDays) === null;
+}
+
+/** Why an event isn't sent, for the run log. Null when it is kept. */
+export function dropReason(item: EventItem, resultCount: number, now = new Date(), withinDays = 30): string | null {
+  if (item.index >= resultCount) return 'no such result';
+  if (!item.isSingleEvent) return 'not one event';
+  if (!item.forDevelopers) return 'not for developers';
+  if (!item.isUae) return 'not in the UAE';
   const day = parseDay(item.date);
-  if (!day) return item.date === null;
+  if (!day) return item.date === null ? null : 'unclear date';
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  return day.getTime() >= today && day.getTime() <= today + withinDays * DAY;
+  if (day.getTime() < today) return 'already happened';
+  if (day.getTime() > today + withinDays * DAY) return `more than ${withinDays} days away`;
+  return null;
 }

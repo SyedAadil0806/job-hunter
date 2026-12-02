@@ -54,3 +54,12 @@ test('Telegram lists events with their date, or says to check it', () => {
   assert.match(text, /• <a href="https:\/\/x\.ae\/e">AI &lt;Builders&gt;<\/a> · Tue 15 Dec/);
   assert.match(text, /Hack Day<\/a> · date: check the link, Abu Dhabi/);
 });
+
+test('each dropped event has a reason for the log', async () => {
+  const { dropReason } = await import('./event-extract');
+  assert.equal(dropReason(item(), 2, now), null);
+  assert.equal(dropReason(item({ date: '2026-11-30' }), 2, now), 'already happened');
+  assert.equal(dropReason(item({ date: '2027-02-01' }), 2, now), 'more than 30 days away');
+  assert.equal(dropReason(item({ isUae: false }), 2, now), 'not in the UAE');
+  assert.equal(dropReason(item({ date: 'soon' }), 2, now), 'unclear date');
+});
