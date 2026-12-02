@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildDigest } from './notify';
 
-const job = { title: 'React Developer', company: 'Acme', location: 'Dubai', score: 85 };
+const job = { title: 'React Developer', company: 'Acme', location: 'Dubai', score: 4.4 };
 
 const base = { newJobs: 0, newlyReady: [], errors: [], tailorRan: true };
 
@@ -26,7 +26,7 @@ test('lists new jobs and links to the dashboard', () => {
   const text = buildDigest({ ...base, newJobs: 9, newlyReady: [job], dashboardUrl: 'https://x.vercel.app' });
   assert.match(text, /1 new job ready/);
   assert.doesNotMatch(text, /Run finished/);
-  assert.match(text, /85 – React Developer @ Acme, Dubai/);
+  assert.match(text, /4\.4\/5 – React Developer @ Acme, Dubai/);
   assert.match(text, /href="https:\/\/x\.vercel\.app"/);
 });
 

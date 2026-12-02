@@ -1,6 +1,6 @@
 import { ApplicationStatus, JobStatus } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsEnum, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 export class ListJobsQuery {
   @IsOptional()
@@ -9,9 +9,9 @@ export class ListJobsQuery {
 
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(100)
+  @IsNumber()
+  @Min(1)
+  @Max(5)
   minScore?: number;
 
   @IsOptional()

@@ -102,6 +102,12 @@
     "europe only",
     "eu only"
   ],
+  "localQueries": [
+    "urgent hiring web developer",
+    "immediate joiner developer",
+    "startup software developer",
+    "junior developer startup"
+  ],
   "googleLocations": [
     "United Arab Emirates"
   ],
@@ -114,7 +120,7 @@
   "limits": {
     "maxScorePerRun": 60,
     "maxTailorPerRun": 60,
-    "minScoreToTailor": 70,
+    "minScoreToTailor": 4.0,
     "maxJobAgeDays": 7,
     "maxUndatedAgeDays": 30
   }

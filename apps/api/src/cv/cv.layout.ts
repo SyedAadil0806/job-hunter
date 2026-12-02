@@ -92,7 +92,8 @@ export function cvBlocks(cv: Cv): Block[] {
   if (cv.projects.length) {
     blocks.push({ kind: 'heading', text: 'Projects' });
     for (const p of cv.projects) {
-      const meta = join([p.stack.length ? `Technologies: ${p.stack.join(', ')}` : undefined, p.link && shown(p.link)]);
+      const when = p.end ? dates(p.start, p.end) : p.start;
+      const meta = join([p.stack.length ? `Technologies: ${p.stack.join(', ')}` : undefined, p.link && shown(p.link), when]);
       blocks.push({ kind: 'entry', title: t(p.name), meta: t(meta), bullets: p.bullets.map(t) });
     }
   }

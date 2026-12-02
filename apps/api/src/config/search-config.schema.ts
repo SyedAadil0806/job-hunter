@@ -14,6 +14,8 @@ export const SearchConfigSchema = z.object({
   onsiteLocations: z.array(z.string()).default([]),
   /** Remote jobs are dropped if their allowed regions say only one of these. */
   remoteRegionExclude: z.array(z.string()).default([]),
+  /** Extra searches sent only to Google Jobs in googleLocations, e.g. UAE startups and urgent hiring. */
+  localQueries: z.array(z.string()).default([]),
   /** Google Jobs (SerpApi) locations to search. */
   googleLocations: z.array(z.string()).default(['United Arab Emirates']),
   /** Adzuna country codes (Adzuna does not cover the UAE). */
@@ -25,8 +27,8 @@ export const SearchConfigSchema = z.object({
     maxScorePerRun: z.number().int().positive().default(60),
     /** Max CVs tailored per run. Set it as high as maxScorePerRun so every good job gets a CV; leftovers wait for the next run. */
     maxTailorPerRun: z.number().int().nonnegative().default(60),
-    /** Only tailor jobs with at least this score (0-100). */
-    minScoreToTailor: z.number().int().min(0).max(100).default(70),
+    /** Only tailor jobs with at least this score (1-5). 4.0 is the Apply band, as in career-ops. */
+    minScoreToTailor: z.number().min(1).max(5).default(4),
     /** Drop jobs posted more than this many days ago. */
     maxJobAgeDays: z.number().int().positive().default(7),
     /** Jobs with no posting date are kept this many days after we first find them. */

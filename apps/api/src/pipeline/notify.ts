@@ -26,7 +26,7 @@ const link = (href: string, text: string) => `<a href="${escapeHtml(href)}">${te
 /** One job: the title opens the application page, "CV & letter" opens it in the dashboard. */
 function jobLine(j: DigestJob, dashboardUrl?: string): string {
   const title = j.url ? link(j.url, escapeHtml(j.title)) : escapeHtml(j.title);
-  const parts = [`${j.score ?? '-'} – ${title} @ ${escapeHtml(j.company)}, ${escapeHtml(j.location)}`];
+  const parts = [`${j.score === null ? '-' : `${j.score.toFixed(1)}/5`} – ${title} @ ${escapeHtml(j.company)}, ${escapeHtml(j.location)}`];
   if (dashboardUrl && j.id) parts.push(link(`${dashboardUrl.replace(/\/$/, '')}/?job=${encodeURIComponent(j.id)}`, 'CV &amp; letter'));
   return parts.join(' · ');
 }

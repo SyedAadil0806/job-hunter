@@ -4,6 +4,8 @@ import { loadSearchConfig } from '../config/profile.loader';
 import { PrismaService } from '../prisma/prisma.service';
 import { allSources, JobSource, RawJob } from '../sources';
 import { dedupeKey, prefilter } from './filter';
+import { hiringSignals } from './signals';
+import { urlKey } from './url-key';
 
 export interface CollectResult {
   collected: number;
@@ -43,6 +45,9 @@ export class CollectorService {
       for (const job of jobs) {
         if (!job.title || !job.url) continue;
         const key = dedupeKey(job);
+        const link = urlKey(job.url);
+        // Same posting under a different title or from another site: the link gives it away.
+        if (link && (await this.prisma.job.findFirst({ where: { urlKey: link }, select: { id: true } }))) continue;
         const check = prefilter(job, config);
         try {
           await this.prisma.job.create({
@@ -52,7 +57,9 @@ export class CollectorService {
               company: job.company.slice(0, 200),
               location: job.location.slice(0, 300),
               description: job.description.slice(0, 20_000),
+              tags: [...new Set([...job.tags, ...hiringSignals(job)])],
               dedupeKey: key,
+              urlKey: link,
               status: check.keep ? 'NEW' : 'FILTERED',
               filterReason: check.keep ? null : check.reason,
             },

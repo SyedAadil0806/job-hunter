@@ -18,6 +18,9 @@ export const ProjectSchema = z.object({
   name: z.string(),
   stack: z.array(z.string()).default([]),
   link: z.string().optional(),
+  /** Optional, e.g. "Nov 2026" and "Present". */
+  start: z.string().optional(),
+  end: z.string().optional(),
   bullets: z.array(z.string()).min(1),
 });
 

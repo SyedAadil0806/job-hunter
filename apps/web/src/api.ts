@@ -1,6 +1,6 @@
 export type JobStatus = 'NEW' | 'FILTERED' | 'SCORED' | 'READY' | 'APPLIED' | 'SKIPPED';
-export type ApplicationStatus = 'APPLIED' | 'INTERVIEW' | 'OFFER' | 'REJECTED' | 'GHOSTED' | 'WITHDRAWN';
-export const APPLICATION_STATUSES: ApplicationStatus[] = ['APPLIED', 'INTERVIEW', 'OFFER', 'REJECTED', 'GHOSTED', 'WITHDRAWN'];
+export type ApplicationStatus = 'APPLIED' | 'RESPONDED' | 'ASSESSMENT' | 'INTERVIEW' | 'OFFER' | 'HIRED' | 'REJECTED' | 'GHOSTED' | 'WITHDRAWN';
+export const APPLICATION_STATUSES: ApplicationStatus[] = ['APPLIED', 'RESPONDED', 'ASSESSMENT', 'INTERVIEW', 'OFFER', 'HIRED', 'REJECTED', 'GHOSTED', 'WITHDRAWN'];
 
 export interface JobSummary {
   id: string;
@@ -11,10 +11,15 @@ export interface JobSummary {
   isRemote: boolean;
   url: string;
   salary: string | null;
+  tags: string[];
   postedAt: string | null;
   status: JobStatus;
+  /** 1-5, one decimal */
   score: number | null;
   scoreReason: string | null;
+  scoreFactors: Record<string, { score: number | null; note: string }> | null;
+  scoreConfidence: 'low' | 'medium' | 'high' | null;
+  hardStop: boolean;
   matchedSkills: string[];
   missingSkills: string[];
   redFlags: string[];
@@ -38,6 +43,12 @@ export interface Application {
   notes: string | null;
   appliedAt: string;
   job?: Pick<JobSummary, 'id' | 'title' | 'company' | 'location' | 'isRemote' | 'url' | 'source' | 'score'>;
+}
+
+export interface SkillToLearn {
+  skill: string;
+  count: number;
+  jobs: { id: string; title: string; company: string }[];
 }
 
 export interface Stats {
@@ -114,6 +125,7 @@ export const api = {
     return json<{ items: JobSummary[]; total: number }>(`/jobs?${qs}`);
   },
   job: (id: string) => json<JobDetail>(`/jobs/${id}`),
+  skillsToLearn: () => json<SkillToLearn[]>('/skills-to-learn'),
   tailor: (id: string) => json<{ id: string }>(`/jobs/${id}/tailor`, { method: 'POST' }),
   skip: (id: string) => json(`/jobs/${id}/skip`, { method: 'POST' }),
   unskip: (id: string) => json(`/jobs/${id}/unskip`, { method: 'POST' }),
