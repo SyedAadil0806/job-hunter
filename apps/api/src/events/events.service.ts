@@ -4,10 +4,11 @@ import { SearchConfig } from '../config/search-config.schema';
 import { urlKey } from '../jobs/url-key';
 import { PrismaService } from '../prisma/prisma.service';
 import { numberedResults, searxngBase, SearxResult, searxSearch } from '../sources/searxng.client';
-import { EVENTS_JSON_SCHEMA, EVENTS_SYSTEM, EventsSchema, keepEvent, parseDay } from './event-extract';
+import { dropReason, EVENTS_JSON_SCHEMA, EVENTS_SYSTEM, EventsSchema, keepEvent, parseDay } from './event-extract';
 
-/** Events are planned weeks ahead: search once a week. */
+/** Events are planned weeks ahead: search once a week, or again the next day if nothing was found. */
 const RUN_EVERY_DAYS = 6.5;
+const RETRY_EMPTY_AFTER_HOURS = 20;
 const SEARCHES_PER_WEEK = 3;
 const MAX_RESULTS_FOR_AI = 30;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -37,11 +38,18 @@ export class EventsService {
   async skipReason(now = new Date()): Promise<string | null> {
     if (!searxngBase()) return 'SearXNG is not set up';
     if (!this.ai.isEnabled()) return this.ai.disabledReason();
-    const recent = await this.prisma.pipelineRun.findFirst({
-      where: { eventsFound: { not: null }, startedAt: { gte: new Date(now.getTime() - RUN_EVERY_DAYS * 8.64e7) } },
-      select: { id: true },
-    });
-    return recent ? 'already searched this week' : null;
+    const [found, tried] = await Promise.all([
+      this.prisma.pipelineRun.findFirst({
+        where: { eventsFound: { gt: 0 }, startedAt: { gte: new Date(now.getTime() - RUN_EVERY_DAYS * 8.64e7) } },
+        select: { id: true },
+      }),
+      this.prisma.pipelineRun.findFirst({
+        where: { eventsFound: { not: null }, startedAt: { gte: new Date(now.getTime() - RETRY_EMPTY_AFTER_HOURS * 3.6e6) } },
+        select: { id: true },
+      }),
+    ]);
+    if (found) return 'already found events this week';
+    return tried ? 'already searched today' : null;
   }
 
   async findNew(config: SearchConfig, now = new Date()): Promise<NewEvent[]> {
@@ -99,7 +107,13 @@ export class EventsService {
       added.push(row);
     }
     added.sort((a, b) => (a.startsOn?.getTime() ?? Infinity) - (b.startsOn?.getTime() ?? Infinity));
-    this.log.log(`events: ${batch.length} new results read, ${events.length} events, ${added.length} kept`);
+    const dropped = new Map<string, number>();
+    for (const e of events) {
+      const why = dropReason(e, batch.length, now);
+      if (why) dropped.set(why, (dropped.get(why) ?? 0) + 1);
+    }
+    const why = [...dropped].map(([reason, n]) => `${n} ${reason}`).join(', ');
+    this.log.log(`events: ${batch.length} new results read, ${events.length} events, ${added.length} kept${why ? ` (dropped: ${why})` : ''}`);
     return added;
   }
 }

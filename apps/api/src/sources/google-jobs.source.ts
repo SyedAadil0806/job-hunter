@@ -69,7 +69,8 @@ export class GoogleJobsSource implements JobSource {
         hl: 'en',
         api_key: process.env.SERPAPI_KEY!,
       });
-      const data = await fetchJson<{ jobs_results?: GoogleJob[] }>(`https://serpapi.com/search.json?${params}`);
+      // A fresh Google Jobs search can take over 20 seconds on SerpApi's side.
+      const data = await fetchJson<{ jobs_results?: GoogleJob[] }>(`https://serpapi.com/search.json?${params}`, {}, { timeoutMs: 60_000, retries: 1 });
       for (const j of data.jobs_results ?? []) {
         const ext = readExtensions(j);
         // Company site first, then big job boards. Sites that copy other boards' posts go last,
