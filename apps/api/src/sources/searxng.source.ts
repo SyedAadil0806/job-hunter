@@ -1,13 +1,9 @@
 import { SearchConfig } from '../config/search-config.schema';
 import { urlKey } from '../jobs/url-key';
-import { fetchJson, USER_AGENT } from './http';
+import { USER_AGENT } from './http';
 import { isJobPostLink, parseJobPosting } from './job-posting';
+import { searxngBase, searxSearch } from './searxng.client';
 import { JobSource, RawJob } from './source.types';
-
-interface SearxResult {
-  url?: string;
-  title?: string;
-}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -31,11 +27,11 @@ export class SearxngSource implements JobSource {
   readonly label = 'company site';
 
   isEnabled() {
-    return Boolean(process.env.SEARXNG_URL);
+    return Boolean(searxngBase());
   }
 
   async fetchJobs(config: SearchConfig): Promise<RawJob[]> {
-    const base = process.env.SEARXNG_URL!.replace(/\/$/, '');
+    const base = searxngBase()!;
     const maxSearches = Number(process.env.SEARXNG_MAX_SEARCHES_PER_RUN ?? 4);
     const queries = config.searxngQueries;
     if (!queries.length || maxSearches <= 0) return [];
@@ -47,9 +43,7 @@ export class SearxngSource implements JobSource {
     const links = new Map<string, string>(); // urlKey -> url
     for (const [i, q] of picked.entries()) {
       if (i > 0) await sleep(PAUSE_BETWEEN_SEARCHES_MS);
-      const params = new URLSearchParams({ q, format: 'json', language: 'en', time_range: 'month' });
-      const data = await fetchJson<{ results?: SearxResult[] }>(`${base}/search?${params}`, {}, { retries: 1 });
-      for (const r of data.results ?? []) {
+      for (const r of await searxSearch(base, q)) {
         if (!r.url || !isJobPostLink(r.url) || !looksLikeTarget(r.title ?? '', config)) continue;
         const key = urlKey(r.url);
         if (key && !links.has(key)) links.set(key, r.url);
