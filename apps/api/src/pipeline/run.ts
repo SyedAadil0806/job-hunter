@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { appendFileSync } from 'node:fs';
 import { NestFactory } from '@nestjs/core';
 import { PipelineModule } from '../app.module';
+import { FollowUpsService } from '../followups/followups.service';
 import { buildDigest, sendTelegram } from './notify';
 import { PipelineService, Step } from './pipeline.service';
 
@@ -36,15 +37,21 @@ async function main() {
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
     }
 
-    await sendTelegram(
+    // Reminders go only to your private Telegram, never to the public run summary above.
+    const followUps = app.get(FollowUpsService);
+    const due = await followUps.due();
+    const sent = await sendTelegram(
       buildDigest({
         newJobs: result.newJobs,
         newlyReady: result.newlyReady,
         errors: result.errors,
         tailorRan: steps.includes('tailor'),
         dashboardUrl: process.env.DASHBOARD_URL,
+        followUps: due,
       }),
     );
+    // Only move reminders on once they reached you, so none gets lost.
+    if (sent) await followUps.markReminded(due);
   } finally {
     await app.close();
   }

@@ -4,11 +4,9 @@ import { z } from 'zod';
 import { AiService } from '../ai/ai.service';
 import { cvForScoring } from '../ai/scoring.service';
 import { loadBaseCv } from '../config/profile.loader';
+import { firstFollowUp } from '../followups/follow-up.rules';
 import { PrismaService } from '../prisma/prisma.service';
 import { fillPlaceholders, fitShortNote } from './fill';
-
-/** Days to wait for a reply before the follow-up reminder. */
-export const FOLLOW_UP_AFTER_DAYS = 5;
 
 const DraftSchema = z.object({
   shortNote: z.string().min(20),
@@ -115,7 +113,7 @@ export class OutreachService {
     if (body.status) {
       data.status = body.status;
       const now = new Date();
-      if (body.status === 'SENT') Object.assign(data, { sentAt: now, followUpAt: new Date(now.getTime() + FOLLOW_UP_AFTER_DAYS * 8.64e7) });
+      if (body.status === 'SENT') Object.assign(data, { sentAt: now, followUpAt: firstFollowUp('message', now), remindedCount: 0 });
       if (body.status === 'REPLIED') Object.assign(data, { repliedAt: now, followUpAt: null });
       if (body.status === 'NO_REPLY' || body.status === 'DRAFT') data.followUpAt = null;
     }
