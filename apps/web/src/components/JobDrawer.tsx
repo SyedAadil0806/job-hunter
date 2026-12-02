@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, JobDetail } from '../api';
 import { bandFor, FACTOR_LABELS } from '../score';
 import { ScoreBadge } from './JobCard';
+import { ReachOut } from './ReachOut';
 
 interface Props {
   id: string;
@@ -168,6 +169,8 @@ export function JobDrawer({ id, sourceLabel, onClose, onChange }: Props) {
                 {busy ? 'Tailoring… (~20s)' : 'Make CV and cover letter'}
               </button>
             )}
+
+            <ReachOut job={job} />
 
             <h4>Job description</h4>
             <div className="description">{job.description}</div>
