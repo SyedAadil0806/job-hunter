@@ -4,6 +4,7 @@ import { GoogleJobsSource } from './google-jobs.source';
 import { JoobleSource } from './jooble.source';
 import { RemoteOkSource } from './remoteok.source';
 import { RemotiveSource } from './remotive.source';
+import { SearxngSource } from './searxng.source';
 import { JobSource } from './source.types';
 
 export * from './source.types';
@@ -17,6 +18,7 @@ export function allSources(): JobSource[] {
     new AdzunaSource(),
     new JoobleSource(),
     new GoogleJobsSource(),
+    new SearxngSource(),
   ];
 }
 

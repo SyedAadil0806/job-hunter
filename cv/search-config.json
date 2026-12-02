@@ -108,6 +108,20 @@
     "startup software developer",
     "junior developer startup"
   ],
+  "searxngQueries": [
+    "site:jobs.lever.co (developer OR engineer) Dubai",
+    "site:boards.greenhouse.io (developer OR engineer) Dubai",
+    "site:job-boards.greenhouse.io (developer OR engineer) \"United Arab Emirates\"",
+    "site:jobs.ashbyhq.com (developer OR engineer) Dubai",
+    "site:apply.workable.com (developer OR engineer) Dubai",
+    "site:apply.workable.com (developer OR engineer) \"Abu Dhabi\"",
+    "site:jobs.lever.co junior developer remote",
+    "site:jobs.ashbyhq.com junior engineer remote",
+    "Dubai startup hiring \"junior developer\" careers",
+    "Abu Dhabi startup hiring \"software engineer\" careers",
+    "\"immediate joiner\" react developer Dubai careers",
+    "UAE startup \"graduate software engineer\" job"
+  ],
   "googleLocations": [
     "United Arab Emirates"
   ],
