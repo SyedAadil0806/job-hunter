@@ -61,6 +61,13 @@ export function JobCard({ job, sourceLabel, onOpen, onChange }: Props) {
         </div>
       </div>
 
+      {job.contacts.length > 0 && (
+        <button className="know" onClick={onOpen} title="Open the job to see who, and ask them for a referral">
+          👥 You know {`${job.contacts[0].firstName} ${job.contacts[0].lastName}`.trim()}
+          {job.contacts.length > 1 ? ` and ${job.contacts.length - 1} more` : ''} here
+        </button>
+      )}
+
       {job.scoreReason && <p className="reason">{job.scoreReason}</p>}
 
       <div className="chips">
