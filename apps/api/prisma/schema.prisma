@@ -118,3 +118,34 @@ model PipelineRun {
   tailored   Int       @default(0)
   errors     String[]
 }
+
+/// Where a contact came from.
+enum ContactSource {
+  LINKEDIN // imported from LinkedIn's Connections.csv
+  MANUAL // added by hand in the dashboard
+}
+
+/// Someone you know, so jobs at their company can show "You know Sara at Acme".
+/// Never sent to the AI: message drafts use a placeholder for the name.
+model Contact {
+  id          String        @id @default(cuid())
+  /// LinkedIn URL when there is one, else "name|company", so re-importing updates instead of duplicating
+  dedupeKey   String        @unique
+  firstName   String
+  lastName    String        @default("")
+  company     String
+  /// see src/contacts/company-key.ts
+  companyKey  String
+  position    String?
+  linkedinUrl String?
+  email       String?
+  /// how you know them, e.g. "LinkedIn connection", "university", "met at a meetup"
+  howKnown    String        @default("LinkedIn connection")
+  notes       String?
+  source      ContactSource @default(MANUAL)
+  connectedOn DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([companyKey])
+}

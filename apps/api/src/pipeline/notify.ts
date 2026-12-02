@@ -5,6 +5,8 @@ export interface DigestJob {
   company: string;
   location: string;
   score: number | null;
+  /** Someone you know at this company, e.g. "Sara Ahmed" or "Sara Ahmed and 2 others". */
+  knows?: string;
 }
 
 export interface DigestInput {
@@ -27,6 +29,7 @@ const link = (href: string, text: string) => `<a href="${escapeHtml(href)}">${te
 function jobLine(j: DigestJob, dashboardUrl?: string): string {
   const title = j.url ? link(j.url, escapeHtml(j.title)) : escapeHtml(j.title);
   const parts = [`${j.score === null ? '-' : `${j.score.toFixed(1)}/5`} – ${title} @ ${escapeHtml(j.company)}, ${escapeHtml(j.location)}`];
+  if (j.knows) parts.push(`👥 You know ${escapeHtml(j.knows)}`);
   if (dashboardUrl && j.id) parts.push(link(`${dashboardUrl.replace(/\/$/, '')}/?job=${encodeURIComponent(j.id)}`, 'CV &amp; letter'));
   return parts.join(' · ');
 }

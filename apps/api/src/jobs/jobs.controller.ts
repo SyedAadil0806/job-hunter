@@ -8,6 +8,8 @@ import { renderCvDocx } from '../cv/docx.renderer';
 import { renderCvPdf } from '../cv/pdf.renderer';
 import { skillsToLearn } from '../cv/skills-to-learn';
 import { Public } from '../auth/token.guard';
+import { companyKey } from '../contacts/company-key';
+import { ContactsService } from '../contacts/contacts.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SOURCE_LABELS } from '../sources';
 import { ApplyDto, ListJobsQuery, UpdateApplicationDto } from './jobs.dto';
@@ -45,6 +47,7 @@ export class JobsController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tailoring: TailoringService,
+    private readonly contacts: ContactsService,
   ) {}
 
   @Public()
@@ -108,7 +111,9 @@ export class JobsController {
       }),
       this.prisma.job.count({ where }),
     ]);
-    return { items, total };
+    // "You know Sara at Acme": up to 3 people per job card.
+    const known = await this.contacts.atCompanies(items.map((j) => j.company));
+    return { items: items.map((j) => ({ ...j, contacts: (known.get(companyKey(j.company)) ?? []).slice(0, 3) })), total };
   }
 
   @Get('jobs/:id')
@@ -127,7 +132,8 @@ export class JobsController {
     const latest = job.cvVersions[0];
     const parsed = latest ? CvSchema.safeParse(latest.content) : undefined;
     const ats = parsed?.success ? keywordCoverage(parsed.data, jobKeywords(job)) : null;
-    return { ...job, ats };
+    const known = await this.contacts.atCompanies([job.company]);
+    return { ...job, ats, contacts: known.get(companyKey(job.company)) ?? [] };
   }
 
   /** Make (or remake) a tailored CV for this job right now. */

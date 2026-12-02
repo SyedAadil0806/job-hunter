@@ -64,3 +64,8 @@ test('stays under Telegram\'s length limit when links are long', () => {
   assert.ok(text.length < 4096, String(text.length));
   assert.match(text, /more in the dashboard/);
 });
+
+test('a job where you know someone says so', () => {
+  const text = buildDigest({ ...base, newlyReady: [{ ...job, knows: 'Sara Ahmed and 1 more' }] });
+  assert.match(text, /React Developer @ Acme, Dubai · 👥 You know Sara Ahmed and 1 more/);
+});
