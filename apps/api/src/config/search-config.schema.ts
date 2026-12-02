@@ -20,6 +20,8 @@ export const SearchConfigSchema = z.object({
   searxngQueries: z.array(z.string()).default([]),
   /** News searches sent to SearXNG once a day to find UAE startups that just raised money. */
   leadQueries: z.array(z.string()).default([]),
+  /** Searches sent to SearXNG once a week to find developer meetups and tech events in the UAE. */
+  eventQueries: z.array(z.string()).default([]),
   /** Google Jobs (SerpApi) locations to search. */
   googleLocations: z.array(z.string()).default(['United Arab Emirates']),
   /** Adzuna country codes (Adzuna does not cover the UAE). */

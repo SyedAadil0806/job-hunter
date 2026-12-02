@@ -6,12 +6,13 @@ import { loadBaseCv, loadSearchConfig } from '../config/profile.loader';
 import { CollectorService } from '../jobs/collector.service';
 import { companyKey } from '../contacts/company-key';
 import { ContactsService } from '../contacts/contacts.service';
+import { EventsService, NewEvent } from '../events/events.service';
 import { LivenessService } from '../jobs/liveness.service';
 import { LeadsService, NewLead } from '../leads/leads.service';
 import { PrismaService } from '../prisma/prisma.service';
 
-export type Step = 'collect' | 'score' | 'tailor' | 'leads';
-export const ALL_STEPS: Step[] = ['collect', 'score', 'tailor', 'leads'];
+export type Step = 'collect' | 'score' | 'tailor' | 'leads' | 'events';
+export const ALL_STEPS: Step[] = ['collect', 'score', 'tailor', 'leads', 'events'];
 
 @Injectable()
 export class PipelineService {
@@ -26,6 +27,7 @@ export class PipelineService {
     private readonly ai: AiService,
     private readonly contacts: ContactsService,
     private readonly leads: LeadsService,
+    private readonly events: EventsService,
   ) {}
 
   /** The daily run: collect -> score -> tailor. Each step is optional. */
@@ -34,7 +36,7 @@ export class PipelineService {
     loadBaseCv(); // fail early with a clear message if the CV is missing or invalid
     const run = await this.prisma.pipelineRun.create({ data: {} });
     const errors: string[] = [];
-    const stats: { collected: number; newJobs: number; filtered: number; scored: number; tailored: number; leadsFound?: number } = {
+    const stats: { collected: number; newJobs: number; filtered: number; scored: number; tailored: number; leadsFound?: number; eventsFound?: number } = {
       collected: 0,
       newJobs: 0,
       filtered: 0,
@@ -42,6 +44,7 @@ export class PipelineService {
       tailored: 0,
     };
     let newLeads: NewLead[] = [];
+    let newEvents: NewEvent[] = [];
 
     try {
       if (steps.includes('collect')) {
@@ -80,6 +83,19 @@ export class PipelineService {
             }
           }
         }
+        // Tech meetups: once a week.
+        if (steps.includes('events')) {
+          const skip = await this.events.skipReason();
+          if (skip) this.log.log(`events: skipped (${skip})`);
+          else {
+            try {
+              newEvents = await this.events.findNew(config);
+              stats.eventsFound = newEvents.length;
+            } catch (e) {
+              errors.push(`events: ${(e as Error).message}`);
+            }
+          }
+        }
       }
     } catch (e) {
       errors.push(`fatal: ${(e as Error).message}`);
@@ -110,6 +126,6 @@ export class PipelineService {
       return { ...j, knows: people.length > 1 ? `${first} and ${people.length - 1} more` : first };
     });
     this.log.log(`done: ${JSON.stringify(stats)}${errors.length ? `, ${errors.length} warnings` : ''}`);
-    return { ...stats, errors, ready, newlyReady: withContacts, newLeads };
+    return { ...stats, errors, ready, newlyReady: withContacts, newLeads, newEvents };
   }
 }

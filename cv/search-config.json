@@ -132,6 +132,17 @@
     "UAE AI startup raises",
     "Dubai SaaS startup funding round"
   ],
+  "eventQueries": [
+    "Dubai developer meetup",
+    "Dubai tech meetup this month",
+    "Abu Dhabi developer meetup",
+    "site:lu.ma Dubai tech",
+    "site:eventbrite.com Dubai developers",
+    "Dubai JavaScript React meetup",
+    "UAE hackathon developers",
+    "Dubai AI engineers meetup",
+    "Sharjah tech event developers"
+  ],
   "googleLocations": [
     "United Arab Emirates"
   ],

@@ -27,6 +27,16 @@ export interface DigestInput {
   dashboardUrl?: string;
   followUps?: DigestFollowUp[];
   newLeads?: DigestLead[];
+  newEvents?: DigestEvent[];
+}
+
+/** An upcoming developer meetup or tech event. */
+export interface DigestEvent {
+  title: string;
+  url: string;
+  startsOn: Date | null;
+  dateText: string | null;
+  city: string | null;
 }
 
 /** A UAE startup that just raised money. */
@@ -70,7 +80,12 @@ function leadLine(l: DigestLead): string {
   return `• ${escapeHtml(l.company)}${details ? ` (${escapeHtml(details)})` : ''}`;
 }
 
-export function buildDigest({ newJobs, newlyReady, errors, tailorRan, dashboardUrl, followUps = [], newLeads = [] }: DigestInput): string {
+function eventLine(e: DigestEvent): string {
+  const when = e.dateText ?? (e.startsOn ? e.startsOn.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : 'date: check the link');
+  return `• ${link(e.url, escapeHtml(e.title))} · ${escapeHtml([when, e.city].filter(Boolean).join(', '))}`;
+}
+
+export function buildDigest({ newJobs, newlyReady, errors, tailorRan, dashboardUrl, followUps = [], newLeads = [], newEvents = [] }: DigestInput): string {
   const waiting = errors.some((e) => /quota/i.test(e));
   const otherProblems = errors.filter((e) => !/quota/i.test(e)).length;
 
@@ -103,6 +118,14 @@ export function buildDigest({ newJobs, newlyReady, errors, tailorRan, dashboardU
     lines.push('', `🚀 <b>${newLeads.length} UAE ${newLeads.length === 1 ? 'startup' : 'startups'} just raised money</b>`, 'They may be hiring before posting jobs.');
     for (const l of newLeads.slice(0, 8)) lines.push(leadLine(l));
     if (dashboardUrl) lines.push(link(`${dashboardUrl.replace(/\/$/, '')}/?tab=leads`, 'See leads and draft a note'));
+  }
+  if (newEvents.length) {
+    lines.push('', `📅 <b>Tech meetups coming up</b>`, 'Meeting people in person is the fastest way to a referral.');
+    for (const e of newEvents.slice(0, 8)) {
+      const line = eventLine(e);
+      if (lines.join('\n').length + line.length > MAX_LENGTH) break;
+      lines.push(line);
+    }
   }
   if (waiting) lines.push('⏳ The AI free limit ran out, so some jobs will finish after it resets.');
   if (otherProblems) lines.push(`⚠️ ${otherProblems} ${otherProblems === 1 ? 'problem' : 'problems'} in this run. See the run page on GitHub.`);

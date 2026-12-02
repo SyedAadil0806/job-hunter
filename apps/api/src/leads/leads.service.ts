@@ -4,8 +4,8 @@ import { AiService } from '../ai/ai.service';
 import { SearchConfig } from '../config/search-config.schema';
 import { companyKey } from '../contacts/company-key';
 import { PrismaService } from '../prisma/prisma.service';
-import { searxngBase, SearxResult, searxSearch } from '../sources/searxng.client';
-import { keepLead, LEADS_JSON_SCHEMA, LEADS_SYSTEM, LeadsSchema, numberedResults } from './lead-extract';
+import { numberedResults, searxngBase, SearxResult, searxSearch } from '../sources/searxng.client';
+import { keepLead, LEADS_JSON_SCHEMA, LEADS_SYSTEM, LeadsSchema } from './lead-extract';
 
 /** Funding news changes slowly: search once a day, with a few searches. */
 const RUN_EVERY_HOURS = 20;
