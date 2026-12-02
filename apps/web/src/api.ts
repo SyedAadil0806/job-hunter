@@ -24,6 +24,23 @@ export type ContactInput = Partial<Pick<Contact, 'lastName' | 'position' | 'link
   company: string;
 };
 
+export type OutreachStatus = 'DRAFT' | 'SENT' | 'REPLIED' | 'NO_REPLY';
+export type Audience = 'founder' | 'engineer' | 'recruiter';
+
+/** A message you might send about a job. You always send it yourself. */
+export interface Outreach {
+  id: string;
+  jobId: string | null;
+  kind: 'REFERRAL_ASK' | 'COLD_NOTE' | 'FOLLOW_UP' | 'SPECULATIVE';
+  shortNote: string;
+  message: string;
+  status: OutreachStatus;
+  sentAt: string | null;
+  followUpAt: string | null;
+  createdAt: string;
+  contact: { id: string; firstName: string; lastName: string; linkedinUrl: string | null } | null;
+}
+
 export interface JobSummary {
   id: string;
   source: string;
@@ -150,6 +167,12 @@ export const api = {
   },
   job: (id: string) => json<JobDetail>(`/jobs/${id}`),
   skillsToLearn: () => json<SkillToLearn[]>('/skills-to-learn'),
+  outreach: (jobId: string) => json<Outreach[]>(`/jobs/${jobId}/outreach`),
+  draftOutreach: (jobId: string, body: { contactId?: string; audience?: Audience }) =>
+    json<Outreach>(`/jobs/${jobId}/outreach`, { method: 'POST', body: JSON.stringify(body) }),
+  updateOutreach: (id: string, body: { shortNote?: string; message?: string; status?: OutreachStatus }) =>
+    json<Outreach>(`/outreach/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  removeOutreach: (id: string) => json(`/outreach/${id}`, { method: 'DELETE' }),
   contacts: (q?: string) => json<Contact[]>(`/contacts${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   addContact: (body: ContactInput) => json<Contact>('/contacts', { method: 'POST', body: JSON.stringify(body) }),
   removeContact: (id: string) => json(`/contacts/${id}`, { method: 'DELETE' }),

@@ -177,3 +177,10 @@ input:focus, select:focus, .btn:focus-visible { outline: 2px solid var(--accent)
 .file-btn { display: inline-block; cursor: pointer; }
 .ok-text { color: var(--high); font-size: 14px; }
 .add-person { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+
+.draft { padding: 12px 14px; margin: 10px 0; }
+.draft-label { display: block; font-size: 13px; margin-top: 8px; }
+.draft-label textarea { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 14px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: inherit; box-sizing: border-box; resize: vertical; }
+.status-sent { color: var(--mid); }
+.status-replied { color: var(--high); }
+.status-no_reply { color: var(--low); }
