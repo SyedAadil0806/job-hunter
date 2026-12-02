@@ -59,6 +59,25 @@ export interface Outreach {
   contact: { id: string; firstName: string; lastName: string; linkedinUrl: string | null } | null;
   /** Only on the all-messages list. */
   job?: { id: string; title: string; company: string } | null;
+  lead?: { id: string; company: string } | null;
+}
+
+export type LeadStatus = 'NEW' | 'CONTACTED' | 'SKIPPED';
+
+/** A UAE startup that just raised money. */
+export interface StartupLead {
+  id: string;
+  company: string;
+  amount: string | null;
+  round: string | null;
+  sector: string | null;
+  location: string | null;
+  summary: string;
+  sourceTitle: string;
+  sourceUrl: string;
+  status: LeadStatus;
+  createdAt: string;
+  _count: { outreaches: number };
 }
 
 export interface JobSummary {
@@ -196,6 +215,11 @@ export const api = {
   contacts: (q?: string) => json<Contact[]>(`/contacts${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   contact: (id: string) => json<ContactDetail>(`/contacts/${id}`),
   updateContact: (id: string, body: Partial<ContactInput>) => json<Contact>(`/contacts/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  leads: (status?: LeadStatus) => json<StartupLead[]>(`/leads${status ? `?status=${status}` : ''}`),
+  setLeadStatus: (id: string, status: LeadStatus) => json<StartupLead>(`/leads/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  leadOutreach: (id: string) => json<Outreach[]>(`/leads/${id}/outreach`),
+  draftLeadOutreach: (id: string, audience: Audience = 'founder') =>
+    json<Outreach>(`/leads/${id}/outreach`, { method: 'POST', body: JSON.stringify({ audience }) }),
   allOutreach: (status?: OutreachStatus) => json<Outreach[]>(`/outreach${status ? `?status=${status}` : ''}`),
   addContact: (body: ContactInput) => json<Contact>('/contacts', { method: 'POST', body: JSON.stringify(body) }),
   removeContact: (id: string) => json(`/contacts/${id}`, { method: 'DELETE' }),

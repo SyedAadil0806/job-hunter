@@ -290,6 +290,8 @@ function Messages({ onOpenJob }: { onOpenJob: (jobId: string) => void }) {
                 <button className="link-btn underline" onClick={() => onOpenJob(o.job!.id)}>
                   {o.job.title} @ {o.job.company}
                 </button>
+              ) : o.lead ? (
+                `Startup lead: ${o.lead.company}`
               ) : (
                 'No job linked'
               )}

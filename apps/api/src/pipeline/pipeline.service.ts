@@ -7,9 +7,11 @@ import { CollectorService } from '../jobs/collector.service';
 import { companyKey } from '../contacts/company-key';
 import { ContactsService } from '../contacts/contacts.service';
 import { LivenessService } from '../jobs/liveness.service';
+import { LeadsService, NewLead } from '../leads/leads.service';
 import { PrismaService } from '../prisma/prisma.service';
 
-export type Step = 'collect' | 'score' | 'tailor';
+export type Step = 'collect' | 'score' | 'tailor' | 'leads';
+export const ALL_STEPS: Step[] = ['collect', 'score', 'tailor', 'leads'];
 
 @Injectable()
 export class PipelineService {
@@ -23,15 +25,23 @@ export class PipelineService {
     private readonly tailoring: TailoringService,
     private readonly ai: AiService,
     private readonly contacts: ContactsService,
+    private readonly leads: LeadsService,
   ) {}
 
   /** The daily run: collect -> score -> tailor. Each step is optional. */
-  async run(steps: Step[] = ['collect', 'score', 'tailor']) {
+  async run(steps: Step[] = ALL_STEPS) {
     const config = loadSearchConfig();
     loadBaseCv(); // fail early with a clear message if the CV is missing or invalid
     const run = await this.prisma.pipelineRun.create({ data: {} });
     const errors: string[] = [];
-    const stats = { collected: 0, newJobs: 0, filtered: 0, scored: 0, tailored: 0 };
+    const stats: { collected: number; newJobs: number; filtered: number; scored: number; tailored: number; leadsFound?: number } = {
+      collected: 0,
+      newJobs: 0,
+      filtered: 0,
+      scored: 0,
+      tailored: 0,
+    };
+    let newLeads: NewLead[] = [];
 
     try {
       if (steps.includes('collect')) {
@@ -56,6 +66,19 @@ export class PipelineService {
           const t = await this.tailoring.tailorTop(config.limits.maxTailorPerRun, config.limits.minScoreToTailor);
           stats.tailored = t.tailored;
           errors.push(...t.errors);
+        }
+        // Startup leads: once a day, and only with SearXNG and the AI.
+        if (steps.includes('leads')) {
+          const skip = await this.leads.skipReason();
+          if (skip) this.log.log(`leads: skipped (${skip})`);
+          else {
+            try {
+              newLeads = await this.leads.findNew(config);
+              stats.leadsFound = newLeads.length;
+            } catch (e) {
+              errors.push(`leads: ${(e as Error).message}`);
+            }
+          }
         }
       }
     } catch (e) {
@@ -87,6 +110,6 @@ export class PipelineService {
       return { ...j, knows: people.length > 1 ? `${first} and ${people.length - 1} more` : first };
     });
     this.log.log(`done: ${JSON.stringify(stats)}${errors.length ? `, ${errors.length} warnings` : ''}`);
-    return { ...stats, errors, ready, newlyReady: withContacts };
+    return { ...stats, errors, ready, newlyReady: withContacts, newLeads };
   }
 }

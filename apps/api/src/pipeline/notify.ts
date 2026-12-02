@@ -26,6 +26,15 @@ export interface DigestInput {
   tailorRan: boolean;
   dashboardUrl?: string;
   followUps?: DigestFollowUp[];
+  newLeads?: DigestLead[];
+}
+
+/** A UAE startup that just raised money. */
+export interface DigestLead {
+  company: string;
+  amount: string | null;
+  round: string | null;
+  sector: string | null;
 }
 
 const MAX_JOBS = 15;
@@ -55,7 +64,13 @@ function followUpLine(f: DigestFollowUp, dashboardUrl?: string): string {
   return parts.join(' · ');
 }
 
-export function buildDigest({ newJobs, newlyReady, errors, tailorRan, dashboardUrl, followUps = [] }: DigestInput): string {
+function leadLine(l: DigestLead): string {
+  const money = [l.amount, l.round].filter(Boolean).join(' ');
+  const details = [money && `raised ${money}`, l.sector].filter(Boolean).join(', ');
+  return `• ${escapeHtml(l.company)}${details ? ` (${escapeHtml(details)})` : ''}`;
+}
+
+export function buildDigest({ newJobs, newlyReady, errors, tailorRan, dashboardUrl, followUps = [], newLeads = [] }: DigestInput): string {
   const waiting = errors.some((e) => /quota/i.test(e));
   const otherProblems = errors.filter((e) => !/quota/i.test(e)).length;
 
@@ -83,6 +98,11 @@ export function buildDigest({ newJobs, newlyReady, errors, tailorRan, dashboardU
       if (lines.join('\n').length + line.length > MAX_LENGTH) break;
       lines.push(line);
     }
+  }
+  if (newLeads.length) {
+    lines.push('', `🚀 <b>${newLeads.length} UAE ${newLeads.length === 1 ? 'startup' : 'startups'} just raised money</b>`, 'They may be hiring before posting jobs.');
+    for (const l of newLeads.slice(0, 8)) lines.push(leadLine(l));
+    if (dashboardUrl) lines.push(link(`${dashboardUrl.replace(/\/$/, '')}/?tab=leads`, 'See leads and draft a note'));
   }
   if (waiting) lines.push('⏳ The AI free limit ran out, so some jobs will finish after it resets.');
   if (otherProblems) lines.push(`⚠️ ${otherProblems} ${otherProblems === 1 ? 'problem' : 'problems'} in this run. See the run page on GitHub.`);

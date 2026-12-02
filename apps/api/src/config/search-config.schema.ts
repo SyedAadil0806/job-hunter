@@ -18,6 +18,8 @@ export const SearchConfigSchema = z.object({
   localQueries: z.array(z.string()).default([]),
   /** Web searches sent to SearXNG on the homelab (SEARXNG_URL). They should find single job posts. */
   searxngQueries: z.array(z.string()).default([]),
+  /** News searches sent to SearXNG once a day to find UAE startups that just raised money. */
+  leadQueries: z.array(z.string()).default([]),
   /** Google Jobs (SerpApi) locations to search. */
   googleLocations: z.array(z.string()).default(['United Arab Emirates']),
   /** Adzuna country codes (Adzuna does not cover the UAE). */

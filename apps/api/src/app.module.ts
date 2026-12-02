@@ -8,6 +8,8 @@ import { TokenGuard } from './auth/token.guard';
 import { ContactsController } from './contacts/contacts.controller';
 import { ContactsService } from './contacts/contacts.service';
 import { FollowUpsService } from './followups/followups.service';
+import { LeadsController } from './leads/leads.controller';
+import { LeadsService } from './leads/leads.service';
 import { CollectorService } from './jobs/collector.service';
 import { JobsController } from './jobs/jobs.controller';
 import { LivenessService } from './jobs/liveness.service';
@@ -24,15 +26,15 @@ const envFiles = ['.env', '../../.env'];
 /** Services shared by the API server and the daily pipeline. */
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: envFiles }), PrismaModule],
-  providers: [AiService, ScoringService, TailoringService, CollectorService, LivenessService, PipelineService, ContactsService, OutreachService, FollowUpsService],
-  exports: [AiService, ScoringService, TailoringService, CollectorService, LivenessService, PipelineService, ContactsService, OutreachService, FollowUpsService],
+  providers: [AiService, ScoringService, TailoringService, CollectorService, LivenessService, PipelineService, ContactsService, OutreachService, FollowUpsService, LeadsService],
+  exports: [AiService, ScoringService, TailoringService, CollectorService, LivenessService, PipelineService, ContactsService, OutreachService, FollowUpsService, LeadsService],
 })
 export class PipelineModule {}
 
 /** The HTTP API used by the dashboard. */
 @Module({
   imports: [PipelineModule],
-  controllers: [JobsController, RunNowController, ContactsController, OutreachController],
+  controllers: [JobsController, RunNowController, ContactsController, OutreachController, LeadsController],
   providers: [RunNowService, { provide: APP_GUARD, useClass: TokenGuard }],
 })
 export class AppModule {}

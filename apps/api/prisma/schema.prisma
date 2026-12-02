@@ -120,6 +120,8 @@ model PipelineRun {
   filtered   Int       @default(0)
   scored     Int       @default(0)
   tailored   Int       @default(0)
+  /// startup leads added; null when that step didn't run (it runs once a day)
+  leadsFound Int?
   errors     String[]
 }
 
@@ -178,6 +180,8 @@ model Outreach {
   job           Job?           @relation(fields: [jobId], references: [id], onDelete: SetNull)
   contactId     String?
   contact       Contact?       @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  leadId        String?
+  lead          StartupLead?   @relation(fields: [leadId], references: [id], onDelete: SetNull)
   kind          OutreachKind
   /// up to 300 characters, for a LinkedIn connection request note
   shortNote     String
@@ -196,4 +200,36 @@ model Outreach {
 
   @@index([jobId])
   @@index([status, followUpAt])
+}
+
+/// What you did with a startup lead.
+enum LeadStatus {
+  NEW
+  CONTACTED // you messaged someone there
+  SKIPPED // not interested
+}
+
+/// A UAE startup that recently raised money, found in the news. They often hire
+/// before posting jobs, so a short note to a founder can open a door.
+model StartupLead {
+  id          String     @id @default(cuid())
+  company     String
+  /// see src/contacts/company-key.ts; one lead per company
+  companyKey  String     @unique
+  /// as written in the news, e.g. "$5M"; null if not stated
+  amount      String?
+  /// e.g. "Seed", "Series A"
+  round       String?
+  sector      String?
+  location    String?
+  /// one plain sentence on what they do
+  summary     String
+  sourceTitle String
+  sourceUrl   String
+  status      LeadStatus @default(NEW)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  outreaches  Outreach[]
+
+  @@index([status, createdAt])
 }
