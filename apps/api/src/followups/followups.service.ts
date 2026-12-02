@@ -24,7 +24,7 @@ export class FollowUpsService {
     const [messages, applications] = await Promise.all([
       this.prisma.outreach.findMany({
         where: { status: 'SENT', followUpAt: { lte: now } },
-        include: { contact: { select: { firstName: true, lastName: true } }, job: { select: { company: true } } },
+        include: { contact: { select: { firstName: true, lastName: true } }, job: { select: { company: true } }, lead: { select: { company: true } } },
         orderBy: { followUpAt: 'asc' },
         take: 10,
       }),
@@ -46,7 +46,7 @@ export class FollowUpsService {
 
     return [
       ...messages.map((m) => {
-        const company = m.job?.company;
+        const company = m.job?.company ?? m.lead?.company;
         const label = m.contact
           ? `${`${m.contact.firstName} ${m.contact.lastName}`.trim()}${company ? ` (${company})` : ''}`
           : `the person you messaged${company ? ` at ${company}` : ''}`;

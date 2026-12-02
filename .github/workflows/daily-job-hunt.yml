@@ -11,9 +11,9 @@ on:
         required: false
         default: 'manual'
       steps:
-        description: 'Steps to run (comma-separated: collect,score,tailor)'
+        description: 'Steps to run (comma-separated: collect,score,tailor,leads)'
         required: false
-        default: 'collect,score,tailor'
+        default: 'collect,score,tailor,leads'
 
 concurrency:
   group: daily-job-hunt
@@ -94,7 +94,7 @@ jobs:
       - name: Find, score and tailor
         working-directory: apps/api
         env:
-          STEPS: ${{ github.event.inputs.steps || 'collect,score,tailor' }}
+          STEPS: ${{ github.event.inputs.steps || 'collect,score,tailor,leads' }}
         run: npm run pipeline -- "--only=$STEPS"
 
       - name: Tell me on Telegram if the run failed

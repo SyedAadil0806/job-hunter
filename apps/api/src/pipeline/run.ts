@@ -4,7 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import { PipelineModule } from '../app.module';
 import { FollowUpsService } from '../followups/followups.service';
 import { buildDigest, sendTelegram } from './notify';
-import { PipelineService, Step } from './pipeline.service';
+import { ALL_STEPS, PipelineService, Step } from './pipeline.service';
 
 /**
  * CLI entry used by GitHub Actions every morning:
@@ -13,7 +13,7 @@ import { PipelineService, Step } from './pipeline.service';
  */
 async function main() {
   const onlyArg = process.argv.find((a) => a.startsWith('--only='));
-  const steps = (onlyArg ? onlyArg.split('=')[1].split(',') : ['collect', 'score', 'tailor']) as Step[];
+  const steps = (onlyArg ? onlyArg.split('=')[1].split(',') : ALL_STEPS) as Step[];
 
   const app = await NestFactory.createApplicationContext(PipelineModule, { logger: ['log', 'warn', 'error'] });
   try {
@@ -48,6 +48,7 @@ async function main() {
         tailorRan: steps.includes('tailor'),
         dashboardUrl: process.env.DASHBOARD_URL,
         followUps: due,
+        newLeads: result.newLeads,
       }),
     );
     // Only move reminders on once they reached you, so none gets lost.
