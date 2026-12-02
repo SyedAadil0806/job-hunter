@@ -3,25 +3,31 @@ import { api, ApiError, Stats, token } from './api';
 import { JobDrawer } from './components/JobDrawer';
 import { JobsView } from './components/JobsView';
 import { Login } from './components/Login';
+import { Leads } from './components/Leads';
 import { People } from './components/People';
 import { RunNow } from './components/RunNow';
 import { SkillsToLearn } from './components/SkillsToLearn';
 import { Tracker } from './components/Tracker';
 
-type Tab = 'ready' | 'matches' | 'skipped' | 'tracker' | 'learn' | 'people';
+type Tab = 'ready' | 'matches' | 'skipped' | 'tracker' | 'learn' | 'people' | 'leads';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'ready', label: 'Ready to apply' },
   { id: 'matches', label: 'All matches' },
   { id: 'tracker', label: 'Applied' },
   { id: 'people', label: 'People' },
+  { id: 'leads', label: 'Startup leads' },
   { id: 'learn', label: 'Skills to learn' },
   { id: 'skipped', label: 'Skipped' },
 ];
 
 export function App() {
   const [authed, setAuthed] = useState(Boolean(token.get()));
-  const [tab, setTab] = useState<Tab>('ready');
+  // Links from Telegram can open a tab directly: /?tab=leads
+  const [tab, setTab] = useState<Tab>(() => {
+    const asked = new URLSearchParams(window.location.search).get('tab');
+    return TABS.some((t) => t.id === asked) ? (asked as Tab) : 'ready';
+  });
   const [stats, setStats] = useState<Stats | null>(null);
   const [sources, setSources] = useState<Record<string, string>>({});
   // Links from Telegram open one job directly: /?job=<id>
@@ -109,6 +115,7 @@ export function App() {
         {tab === 'tracker' && <Tracker sources={sources} onChange={refreshStats} />}
         {tab === 'learn' && <SkillsToLearn onOpenJob={setLinkedJob} />}
         {tab === 'people' && <People onOpenJob={setLinkedJob} />}
+        {tab === 'leads' && <Leads />}
       </main>
       {linkedJob && <JobDrawer id={linkedJob} sourceLabel={(s) => sources[s] ?? s} onClose={closeLinkedJob} onChange={refreshStats} />}
     </div>

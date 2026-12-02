@@ -33,7 +33,7 @@ It is also a portfolio piece: keep the code clean, typed, tested and easy to rea
 
 ```
 apps/api/
-  prisma/schema.prisma    database: Job, CvVersion, Application, PipelineRun, Contact, Outreach
+  prisma/schema.prisma    database: Job, CvVersion, Application, PipelineRun, Contact, Outreach, StartupLead
   src/sources/            one class per job site (implements JobSource); index.ts lists them
   src/jobs/               filter.ts (cheap rules + dedupe key), collector, liveness (link checks), REST controller
   src/ai/                 ai.service (provider + model fallback), scoring.service, tailoring.service
@@ -43,8 +43,9 @@ apps/api/
   src/contacts/           people you know: LinkedIn Connections.csv import, company matching, REST
   src/outreach/           AI message drafts (referral asks, short notes); placeholders filled locally
   src/followups/          reminder rules and due follow-ups for messages and applications
+  src/leads/              daily startup-funding news search (SearXNG + one AI call), UAE leads
   src/auth/               bearer token guard for the dashboard
-apps/web/src/             App, api.ts (typed client), components/ (JobsView, JobCard, JobDrawer, ReachOut, Tracker, People, SkillsToLearn, RunNow, Login)
+apps/web/src/             App, api.ts (typed client), components/ (JobsView, JobCard, JobDrawer, ReachOut, Tracker, People, Leads, SkillsToLearn, RunNow, Login)
 cv/                       search-config.json (queries, filters, limits) and base-cv.example.json
 scripts/                  cv-secret.mjs (CV -> one-line secret), telegram-setup.mjs (find chat ID)
 .github/workflows/        ci.yml (typecheck, test, build), daily-job-hunt.yml (the pipeline run)
@@ -127,6 +128,7 @@ Never commit `.env` files or `cv/base-cv.json`. GitHub Actions logs are public, 
 - Referral helper, part 2: per-job message drafts (referral ask to someone you know, or a note to a founder, engineer or recruiter), a 300-character note plus a full message, LinkedIn people-search links, edit/copy/mark sent or replied. The AI writes [Name] and [My name].
 - Referral helper, part 3: Telegram follow-up reminders. Messages marked sent: after 5 days, then 4 more. Applications: after 10 days, then 7 more. At most two each, moved on only after Telegram accepted the message, and never shown in the public run summary.
 - Referral helper, part 4: People page with each person's next step (send draft, wait, follow up, keep talking, ask for a referral), open jobs at their company, notes, message history, and a Messages view filtered by status.
+- Referral helper, part 5: startup leads. A daily `leads` pipeline step (at most every 20 hours) searches funding news via SearXNG (`leadQueries`), one AI call extracts announcements, and only UAE software startups are kept, one per company, with the link taken from the search result. Leads tab, Telegram lines, and founder-note drafts (`SPECULATIVE` outreach).
 - ATS-friendly CV layout in PDF and Word, keyword coverage check, number-safety rules on tailored bullets and summary
 - Dashboard: job list, job detail with score factors, CV and cover letter downloads, skip/apply, application tracker (9 statuses), Skills to learn, Run now
 - Telegram run summary, failure alerts, CI, deploy files for Render and Vercel, 78 unit tests
@@ -140,6 +142,6 @@ Never commit `.env` files or `cv/base-cv.json`. GitHub Actions logs are public, 
 - **Tests:** no tests for the scoring, tailoring or collector services, the controller, or the dashboard.
 
 ### Left to do
-- Referral helper parts 5-6: startup funding leads, UAE tech meetups
+- Referral helper part 6: UAE tech meetups
 - Database migrations instead of `db push`, once the schema settles
 - Repost detection (career-ops `detect-reposts.mjs`): same company and role listed again with a new link

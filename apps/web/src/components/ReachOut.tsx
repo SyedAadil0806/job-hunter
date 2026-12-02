@@ -85,7 +85,7 @@ export function ReachOut({ job }: { job: JobDetail }) {
   );
 }
 
-function DraftCard({ draft, onChange, onRemove }: { draft: Outreach; onChange: (d: Outreach) => void; onRemove: () => void }) {
+export function DraftCard({ draft, onChange, onRemove }: { draft: Outreach; onChange: (d: Outreach) => void; onRemove: () => void }) {
   const [shortNote, setShortNote] = useState(draft.shortNote);
   const [message, setMessage] = useState(draft.message);
   const [copied, setCopied] = useState('');
