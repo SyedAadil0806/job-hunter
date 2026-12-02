@@ -94,15 +94,18 @@ model CvVersion {
 }
 
 model Application {
-  id          String            @id @default(cuid())
-  jobId       String            @unique
-  job         Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  cvVersionId String?
-  cvVersion   CvVersion?        @relation(fields: [cvVersionId], references: [id], onDelete: SetNull)
-  status      ApplicationStatus @default(APPLIED)
-  notes       String?
-  appliedAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  id            String            @id @default(cuid())
+  jobId         String            @unique
+  job           Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  cvVersionId   String?
+  cvVersion     CvVersion?        @relation(fields: [cvVersionId], references: [id], onDelete: SetNull)
+  status        ApplicationStatus @default(APPLIED)
+  notes         String?
+  /// when to remind you if there's no news (10 days after applying, then 7 more)
+  followUpAt    DateTime?
+  remindedCount Int               @default(0)
+  appliedAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
 
   @@index([status])
 }
@@ -170,24 +173,26 @@ enum OutreachStatus {
 
 /// A message you might send to someone about a job: a referral ask or a short note.
 model Outreach {
-  id         String         @id @default(cuid())
-  jobId      String?
-  job        Job?           @relation(fields: [jobId], references: [id], onDelete: SetNull)
-  contactId  String?
-  contact    Contact?       @relation(fields: [contactId], references: [id], onDelete: SetNull)
-  kind       OutreachKind
+  id            String         @id @default(cuid())
+  jobId         String?
+  job           Job?           @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  contactId     String?
+  contact       Contact?       @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  kind          OutreachKind
   /// up to 300 characters, for a LinkedIn connection request note
-  shortNote  String
+  shortNote     String
   /// the full message, for a LinkedIn message or an email
-  message    String
-  status     OutreachStatus @default(DRAFT)
-  sentAt     DateTime?
+  message       String
+  status        OutreachStatus @default(DRAFT)
+  sentAt        DateTime?
   /// when to remind you if there's no reply
-  followUpAt DateTime?
-  repliedAt  DateTime?
-  model      String
-  createdAt  DateTime       @default(now())
-  updatedAt  DateTime       @updatedAt
+  followUpAt    DateTime?
+  repliedAt     DateTime?
+  /// how many Telegram reminders were sent for this message
+  remindedCount Int            @default(0)
+  model         String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   @@index([jobId])
   @@index([status, followUpAt])

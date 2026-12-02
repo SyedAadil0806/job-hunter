@@ -9,6 +9,15 @@ export interface DigestJob {
   knows?: string;
 }
 
+/** A reminder about a message or an application with no answer. */
+export interface DigestFollowUp {
+  kind: 'message' | 'application';
+  jobId: string | null;
+  label: string;
+  days: number;
+  last: boolean;
+}
+
 export interface DigestInput {
   newJobs: number;
   newlyReady: DigestJob[];
@@ -16,6 +25,7 @@ export interface DigestInput {
   /** False when this run skipped the CV step, so "none good enough" wouldn't be true. */
   tailorRan: boolean;
   dashboardUrl?: string;
+  followUps?: DigestFollowUp[];
 }
 
 const MAX_JOBS = 15;
@@ -35,7 +45,17 @@ function jobLine(j: DigestJob, dashboardUrl?: string): string {
 }
 
 /** The message sent after every run. */
-export function buildDigest({ newJobs, newlyReady, errors, tailorRan, dashboardUrl }: DigestInput): string {
+function followUpLine(f: DigestFollowUp, dashboardUrl?: string): string {
+  const text =
+    f.kind === 'message'
+      ? `No reply from ${escapeHtml(f.label)} after ${f.days} days. Send a short nudge.`
+      : `Applied to ${escapeHtml(f.label)} ${f.days} days ago, no news. ${f.last ? 'If still nothing, mark it Ghosted.' : 'A polite check-in can help.'}`;
+  const parts = [`• ${text}${f.last ? ' (last reminder)' : ''}`];
+  if (dashboardUrl && f.jobId) parts.push(link(`${dashboardUrl.replace(/\/$/, '')}/?job=${encodeURIComponent(f.jobId)}`, 'Open'));
+  return parts.join(' · ');
+}
+
+export function buildDigest({ newJobs, newlyReady, errors, tailorRan, dashboardUrl, followUps = [] }: DigestInput): string {
   const waiting = errors.some((e) => /quota/i.test(e));
   const otherProblems = errors.filter((e) => !/quota/i.test(e)).length;
 
@@ -55,6 +75,14 @@ export function buildDigest({ newJobs, newlyReady, errors, tailorRan, dashboardU
       shown += 1;
     }
     if (newlyReady.length > shown) lines.push(`…and ${newlyReady.length - shown} more in the dashboard`);
+  }
+  if (followUps.length) {
+    lines.push('', `⏰ <b>${followUps.length} follow-up${followUps.length === 1 ? '' : 's'}</b>`);
+    for (const f of followUps) {
+      const line = followUpLine(f, dashboardUrl);
+      if (lines.join('\n').length + line.length > MAX_LENGTH) break;
+      lines.push(line);
+    }
   }
   if (waiting) lines.push('⏳ The AI free limit ran out, so some jobs will finish after it resets.');
   if (otherProblems) lines.push(`⚠️ ${otherProblems} ${otherProblems === 1 ? 'problem' : 'problems'} in this run. See the run page on GitHub.`);

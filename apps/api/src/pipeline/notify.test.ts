@@ -69,3 +69,17 @@ test('a job where you know someone says so', () => {
   const text = buildDigest({ ...base, newlyReady: [{ ...job, knows: 'Sara Ahmed and 1 more' }] });
   assert.match(text, /React Developer @ Acme, Dubai · 👥 You know Sara Ahmed and 1 more/);
 });
+
+test('follow-ups are listed with a link, and the last one says so', () => {
+  const text = buildDigest({
+    ...base,
+    dashboardUrl: 'https://x.vercel.app',
+    followUps: [
+      { kind: 'message', jobId: 'j1', label: 'Sara Ahmed (Acme)', days: 5, last: false },
+      { kind: 'application', jobId: 'j2', label: 'React Dev @ Beta', days: 17, last: true },
+    ],
+  });
+  assert.match(text, /⏰ <b>2 follow-ups<\/b>/);
+  assert.match(text, /• No reply from Sara Ahmed \(Acme\) after 5 days\. Send a short nudge\. · <a href="https:\/\/x\.vercel\.app\/\?job=j1">Open<\/a>/);
+  assert.match(text, /Applied to React Dev @ Beta 17 days ago, no news\. If still nothing, mark it Ghosted\. \(last reminder\)/);
+});

@@ -10,6 +10,7 @@ import { skillsToLearn } from '../cv/skills-to-learn';
 import { Public } from '../auth/token.guard';
 import { companyKey } from '../contacts/company-key';
 import { ContactsService } from '../contacts/contacts.service';
+import { firstFollowUp } from '../followups/follow-up.rules';
 import { PrismaService } from '../prisma/prisma.service';
 import { SOURCE_LABELS } from '../sources';
 import { ApplyDto, ListJobsQuery, UpdateApplicationDto } from './jobs.dto';
@@ -202,7 +203,7 @@ export class JobsController {
     return this.prisma.$transaction(async (tx) => {
       const app = await tx.application.upsert({
         where: { jobId: id },
-        create: { jobId: id, cvVersionId: latest?.id, notes: body.notes },
+        create: { jobId: id, cvVersionId: latest?.id, notes: body.notes, followUpAt: firstFollowUp('application', new Date()) },
         update: { notes: body.notes ?? undefined },
       });
       await tx.job.update({ where: { id }, data: { status: 'APPLIED' } });
@@ -222,7 +223,9 @@ export class JobsController {
 
   @Patch('applications/:id')
   async updateApplication(@Param('id') id: string, @Body() body: UpdateApplicationDto) {
-    return this.prisma.application.update({ where: { id }, data: body });
+    // Any news (an interview, a rejection...) ends the "no news yet" reminders.
+    const stopReminders = body.status && body.status !== 'APPLIED' ? { followUpAt: null } : {};
+    return this.prisma.application.update({ where: { id }, data: { ...body, ...stopReminders } });
   }
 
   /** Undo "I applied". */
