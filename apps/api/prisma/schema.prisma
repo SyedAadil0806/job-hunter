@@ -69,6 +69,7 @@ model Job {
 
   cvVersions  CvVersion[]
   application Application?
+  outreaches  Outreach[]
 
   @@unique([source, externalId])
   @@index([status, score])
@@ -146,6 +147,48 @@ model Contact {
   connectedOn DateTime?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
+  outreaches  Outreach[]
 
   @@index([companyKey])
+}
+
+/// What a message is for.
+enum OutreachKind {
+  REFERRAL_ASK // to someone you know at the company
+  COLD_NOTE // to someone there you don't know yet (engineer, founder, recruiter)
+  FOLLOW_UP // a polite nudge after no reply
+  SPECULATIVE // to a company with no job posted
+}
+
+/// Where a message is. You send every message yourself; nothing is sent automatically.
+enum OutreachStatus {
+  DRAFT
+  SENT
+  REPLIED
+  NO_REPLY // gave up waiting
+}
+
+/// A message you might send to someone about a job: a referral ask or a short note.
+model Outreach {
+  id         String         @id @default(cuid())
+  jobId      String?
+  job        Job?           @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  contactId  String?
+  contact    Contact?       @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  kind       OutreachKind
+  /// up to 300 characters, for a LinkedIn connection request note
+  shortNote  String
+  /// the full message, for a LinkedIn message or an email
+  message    String
+  status     OutreachStatus @default(DRAFT)
+  sentAt     DateTime?
+  /// when to remind you if there's no reply
+  followUpAt DateTime?
+  repliedAt  DateTime?
+  model      String
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@index([jobId])
+  @@index([status, followUpAt])
 }
