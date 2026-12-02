@@ -80,6 +80,9 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
+          # Keep GitHub's own DNS. Tailscale's DNS broke the database address lookup,
+          # and SearXNG is reached by IP, so MagicDNS isn't needed.
+          args: --accept-dns=false
 
       - name: Make sure database tables exist
         working-directory: apps/api
