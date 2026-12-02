@@ -21,7 +21,7 @@ flowchart LR
   I --> J[React dashboard<br/>Vercel, installable on Android]
 ```
 
-1. **Collect:** pulls jobs from Remotive, Remote OK, Arbeitnow and Google Jobs. Adzuna and Jooble are optional.
+1. **Collect:** pulls jobs from Remotive, Remote OK, Arbeitnow and Google Jobs. Adzuna, Jooble and a self-hosted [SearXNG](https://github.com/searxng/searxng) are optional. SearXNG finds single job posts on careers pages and startup hiring tools, and only pages with schema.org JobPosting data are read.
 2. **Filter:** cheap rules run first, so AI is only used on jobs that could fit. Jobs inside the UAE can be on-site, hybrid or remote. Jobs elsewhere must be truly remote.
 3. **Check links:** closed and old jobs are removed. If a site blocks the check, the job gets a visible warning instead of being dropped.
 4. **Score:** AI gives each job a score from 0 to 100, with matching skills, missing skills and red flags.
@@ -121,6 +121,7 @@ Use `npm test` for the unit tests. To run only some steps: `npm run pipeline -w 
 | `DATABASE_URL`, `GEMINI_API_KEY` | Secret | Yes |
 | `BASE_CV_JSON` (output of `npm run cv:secret`) | Secret | Yes |
 | `SERPAPI_KEY` | Secret | For Google Jobs |
+| `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` (Tailscale, tag `tag:ci`) and the variable `SEARXNG_URL` | Secret / Variable | For SearXNG on a home server |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Secret | For messages |
 | `ANTHROPIC_API_KEY` | Secret | Only for Claude |
 | `DASHBOARD_URL`, `GEMINI_TAILOR_MODEL`, `GOOGLE_MAX_SEARCHES_PER_RUN`, `AI_PROVIDER` | Variable | Optional |

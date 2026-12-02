@@ -89,6 +89,7 @@ npm run typecheck
 | `BASE_CV_JSON` | In the cloud | The CV as one-line JSON; locally `cv/base-cv.json` is used instead |
 | `SEARCH_CONFIG_JSON`, `CV_DIR` | No | Override the search config or the cv/ folder |
 | `SERPAPI_KEY`, `GOOGLE_MAX_SEARCHES_PER_RUN` | No | Google Jobs via SerpApi |
+| `SEARXNG_URL`, `SEARXNG_MAX_SEARCHES_PER_RUN` | No | SearXNG on the homelab, over Tailscale (GitHub: variables, plus secrets `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`) |
 | `JOOBLE_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | No | Optional extra sources |
 | `DISABLE_REMOTIVE` | No | Skips Remotive (set on manual runs to respect its limit) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `DASHBOARD_URL` | No | Telegram message after each run |
@@ -112,7 +113,7 @@ Never commit `.env` files or `cv/base-cv.json`. GitHub Actions logs are public, 
 ## Status
 
 ### Done
-- Six sources (Remotive, Remote OK, Arbeitnow, Google Jobs, optional Adzuna and Jooble), each failing on its own
+- Seven sources (Remotive, Remote OK, Arbeitnow, Google Jobs, optional Adzuna, Jooble and SearXNG), each failing on its own. SearXNG runs on the user's homelab and is reached over Tailscale; it reads single job posts with schema.org JobPosting data.
 - Rule filter: target titles, senior words, description deal-breakers, UAE on-site vs. truly remote, region locks, Emiratization roles, job age
 - Link check before scoring, combining our rules with career-ops': 404/410, clear "closed" wording (curly quotes, "until filled" sentences handled), Apply button, redirects that lose the job id. A warning instead of removal when unsure.
 - AI scoring (1-5, five factors, bands, hard stops, confidence) and tailoring, Gemini model fallback, quota handling
