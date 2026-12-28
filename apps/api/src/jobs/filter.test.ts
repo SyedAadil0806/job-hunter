@@ -87,12 +87,14 @@ test('dedupe key ignores company suffixes and punctuation', () => {
   );
 });
 
-test('keeps developer internships and drops jobs posted over a week ago', () => {
+test('keeps developer internships and drops jobs posted over a month ago', () => {
   for (const title of ['Software Engineering Intern', 'Web Development Internship', 'Frontend Developer Intern', 'Developer Trainee']) {
     assert.equal(prefilter(job({ title }), config, now).keep, true, title);
   }
   for (const title of ['Marketing Intern', 'Internal Audit Associate', 'International Sales Executive']) {
     assert.equal(prefilter(job({ title }), config, now).keep, false, title);
   }
-  assert.equal(prefilter(job({ postedAt: new Date('2026-10-27T00:00:00Z') }), config, now).keep, false);
+  const daysAgo = (d: number) => new Date(now.getTime() - d * 8.64e7);
+  assert.equal(prefilter(job({ postedAt: daysAgo(29) }), config, now).keep, true);
+  assert.equal(prefilter(job({ postedAt: daysAgo(31) }), config, now).keep, false);
 });
