@@ -1,0 +1,44 @@
+# Job Hunter on a home server: a local AI (Ollama, NVIDIA GPU) plus the pipeline.
+# Nothing listens on the network except Ollama on 127.0.0.1. See deploy/homelab/README.md.
+# Copy to your server folder next to a .env file, and set JOB_HUNTER_SRC to this repo.
+services:
+  ollama:
+    image: ollama/ollama:0.13.5
+    container_name: jobhunter_ollama
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    environment:
+      OLLAMA_KEEP_ALIVE: 10m        # frees GPU memory 10 minutes after the last request
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_CONTEXT_LENGTH: "12288"
+    volumes:
+      - ./ollama:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    cpus: 2
+    mem_limit: 6g
+    networks: [jobhunter]
+
+  job:
+    build:
+      context: ${JOB_HUNTER_SRC:-../..}
+      dockerfile: deploy/homelab/Dockerfile
+    image: job-hunter:homelab
+    profiles: [run]                 # only started by run.sh, never kept running
+    env_file: .env
+    environment:
+      AI_PROVIDER: ollama
+      OLLAMA_URL: http://jobhunter_ollama:11434
+    cpus: 2
+    mem_limit: 1500m
+    networks: [jobhunter]
+
+networks:
+  jobhunter: {}

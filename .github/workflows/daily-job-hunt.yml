@@ -21,6 +21,9 @@ concurrency:
 
 jobs:
   run:
+    # Set the repo variable RUN_ON=homelab when a home server runs the pipeline instead
+    # (deploy/homelab). Then this workflow does nothing, so the two never run twice.
+    if: vars.RUN_ON != 'homelab'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
