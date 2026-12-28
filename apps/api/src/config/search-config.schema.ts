@@ -28,6 +28,14 @@ export const SearchConfigSchema = z.object({
   adzunaCountries: z.array(z.string()).default(['gb']),
   /** Jooble locations. Empty string = anywhere. */
   joobleLocations: z.array(z.string()).default(['Dubai']),
+  /** Company job boards that publish open jobs as public JSON (board name as in the board's address). */
+  careerBoards: z
+    .object({
+      greenhouse: z.array(z.string()).default([]),
+      lever: z.array(z.string()).default([]),
+      ashby: z.array(z.string()).default([]),
+    })
+    .default({ greenhouse: [], lever: [], ashby: [] }),
   limits: z.object({
     /** Max jobs scored by the AI per run (controls cost / free quota). */
     maxScorePerRun: z.number().int().positive().default(60),

@@ -1,10 +1,13 @@
 import { AdzunaSource } from './adzuna.source';
+import { CareerBoardsSource } from './career-boards.source';
 import { ArbeitnowSource } from './arbeitnow.source';
 import { GoogleJobsSource } from './google-jobs.source';
+import { HimalayasSource } from './himalayas.source';
 import { JoobleSource } from './jooble.source';
 import { RemoteOkSource } from './remoteok.source';
 import { RemotiveSource } from './remotive.source';
 import { SearxngSource } from './searxng.source';
+import { WeWorkRemotelySource } from './weworkremotely.source';
 import { JobSource } from './source.types';
 
 export * from './source.types';
@@ -19,6 +22,9 @@ export function allSources(): JobSource[] {
     new JoobleSource(),
     new GoogleJobsSource(),
     new SearxngSource(),
+    new HimalayasSource(),
+    new WeWorkRemotelySource(),
+    new CareerBoardsSource(),
   ];
 }
 
