@@ -127,6 +127,20 @@ model PipelineRun {
   errors      String[]
 }
 
+/// A run asked for from the dashboard (Run now) or started by the homelab's nightly timer.
+/// The homelab checks for open requests every few minutes, so the dashboard never has to reach it.
+model RunRequest {
+  id          String    @id @default(cuid())
+  requestedAt DateTime  @default(now())
+  /// "dashboard" or "nightly"
+  source      String    @default("dashboard")
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  ok          Boolean?
+
+  @@index([finishedAt, requestedAt])
+}
+
 /// Where a contact came from.
 enum ContactSource {
   LINKEDIN // imported from LinkedIn's Connections.csv
