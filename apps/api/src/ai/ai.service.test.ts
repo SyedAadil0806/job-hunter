@@ -126,3 +126,58 @@ test('stops with a QuotaError when the daily free quota is used up', async () =>
   await assert.rejects(new AiService().structured(req), (e) => isQuotaError(e));
   assert.equal(calls.length, 1, 'does not keep retrying a daily limit');
 });
+
+// ---------- Local model (Ollama) ----------
+
+const ollamaReply = (content: string, extra: object = {}) => ({
+  status: 200,
+  body: { message: { role: 'assistant', content }, done: true, done_reason: 'stop', prompt_eval_count: 10, eval_count: 5, ...extra },
+});
+
+test('uses the local model with no key at all', async () => {
+  delete process.env.GEMINI_API_KEY;
+  process.env.AI_PROVIDER = 'ollama';
+  process.env.OLLAMA_URL = 'http://ollama:11434/';
+  fakeGemini(() => ollamaReply('{"score": 4}'));
+  const ai = new AiService();
+  assert.equal(ai.provider, 'ollama');
+  assert.equal(ai.isEnabled(), true);
+  assert.deepEqual(await ai.structured(req), { score: 4 });
+  assert.equal(calls[0].url, 'http://ollama:11434/api/chat');
+  assert.equal(calls[0].body.stream, false);
+  assert.equal(calls[0].body.format.type, 'object');
+  assert.deepEqual(calls[0].body.format.required, ['score']);
+  assert.equal(calls[0].body.messages[0].role, 'system');
+});
+
+test('one OLLAMA_MODEL is used for both tasks unless a task has its own', () => {
+  process.env.AI_PROVIDER = 'ollama';
+  process.env.OLLAMA_MODEL = 'llama3.1:8b';
+  process.env.OLLAMA_TAILOR_MODEL = 'qwen2.5:14b';
+  const ai = new AiService();
+  assert.equal(ai.modelFor('score'), 'llama3.1:8b');
+  assert.equal(ai.modelFor('tailor'), 'qwen2.5:14b');
+});
+
+test('is disabled with a clear reason when OLLAMA_URL is missing', () => {
+  process.env.AI_PROVIDER = 'ollama';
+  delete process.env.OLLAMA_URL;
+  const ai = new AiService();
+  assert.equal(ai.isEnabled(), false);
+  assert.match(ai.disabledReason(), /OLLAMA_URL/);
+});
+
+test('fails clearly when the local reply was cut off', async () => {
+  process.env.AI_PROVIDER = 'ollama';
+  process.env.OLLAMA_URL = 'http://ollama:11434';
+  fakeGemini(() => ollamaReply('{"sco', { done_reason: 'length' }));
+  await assert.rejects(new AiService().structured(req), /cut off/);
+});
+
+test('does not retry when the local model is not downloaded', async () => {
+  process.env.AI_PROVIDER = 'ollama';
+  process.env.OLLAMA_URL = 'http://ollama:11434';
+  fakeGemini(() => ({ status: 404, body: { error: 'model not found' } }));
+  await assert.rejects(new AiService().structured(req), /ollama pull/);
+  assert.equal(calls.length, 1);
+});
