@@ -1,10 +1,10 @@
 # Job Hunter
 
-A personal job search system that runs itself. Twice a day it finds new jobs, scores them against my CV with AI, writes a tailored CV and cover letter for the best matches, and sends me a Telegram message. I review each one in a dashboard on my phone and apply myself.
+A personal job search system that runs itself. Every night (on my homelab, with a local AI) it finds new jobs, scores them against my CV with AI, writes a tailored CV and cover letter for the best matches, and sends me a Telegram message. I review each one in a dashboard on my phone and apply myself.
 
 Built for one person, and used for my own job search in the UAE.
 
-**Stack:** TypeScript · NestJS 11 · Prisma 6 · PostgreSQL · React 19 + Vite · Gemini / Claude APIs · PDFKit · docx · GitHub Actions · Render · Vercel
+**Stack:** TypeScript · NestJS 11 · Prisma 6 · PostgreSQL · React 19 + Vite · Gemini / Claude APIs or a local model (Ollama) · PDFKit · docx · GitHub Actions · Render · Vercel
 
 ## How it works
 
@@ -21,7 +21,7 @@ flowchart LR
   I --> J[React dashboard<br/>Vercel, installable on Android]
 ```
 
-1. **Collect:** pulls jobs from Remotive, Remote OK, Arbeitnow and Google Jobs. Adzuna, Jooble and a self-hosted [SearXNG](https://github.com/searxng/searxng) are optional. SearXNG finds single job posts on careers pages and startup hiring tools, and only pages with schema.org JobPosting data are read.
+1. **Collect:** pulls jobs from Remotive, Remote OK, Arbeitnow, Google Jobs, Himalayas, We Work Remotely and company career pages (Greenhouse, Lever and Ashby publish open jobs as public JSON). Adzuna, Jooble and a self-hosted [SearXNG](https://github.com/searxng/searxng) are optional. SearXNG finds single job posts on careers pages and startup hiring tools, and only pages with schema.org JobPosting data are read.
 2. **Filter:** cheap rules run first, so AI is only used on jobs that could fit. Jobs inside the UAE can be on-site, hybrid or remote. Jobs elsewhere must be truly remote.
 3. **Check links:** closed and old jobs are removed. If a site blocks the check, the job gets a visible warning instead of being dropped.
 4. **Score:** AI gives each job a score from 0 to 100, with matching skills, missing skills and red flags.
