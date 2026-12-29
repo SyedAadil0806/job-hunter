@@ -6,11 +6,11 @@ import { Cv } from './cv.schema';
  * top to bottom, so the two files always say the same thing in the same order.
  *
  * ATS rules this layout follows:
- * - One column, everything left-aligned, read top to bottom. No right-aligned
- *   dates on the same line as a title: many parsers read those first and
- *   attach them to the wrong job.
+ * - One column, everything left-aligned, read top to bottom. Dates sit on the
+ *   title line after a "|", never right-aligned: many parsers read
+ *   right-aligned dates first and attach them to the wrong job.
  * - Standard section names that parsers look for.
- * - Job title, then company, location and dates on the next line.
+ * - "Job title, Company | dates" on one line, then the bullets.
  * - Plain characters only (see `atsText`).
  */
 export type Block =
@@ -20,7 +20,15 @@ export type Block =
   | { kind: 'heading'; text: string }
   | { kind: 'paragraph'; text: string }
   | { kind: 'labelled'; label: string; text: string }
-  | { kind: 'entry'; title: string; meta: string; bullets: string[] };
+  /** Bold title, then ", detail | when" on the same line, then bullets. */
+  | { kind: 'entry'; title: string; detail: string; when: string; bullets: string[] }
+  /** Bullets with no title (certifications, interests). */
+  | { kind: 'list'; items: string[] };
+
+/** The text after the bold title: ", detail | when". */
+export function entryTail(b: { detail: string; when: string }): string {
+  return `${b.detail ? `, ${b.detail}` : ''}${b.when ? ` | ${b.when}` : ''}`;
+}
 
 const REPLACEMENTS: [RegExp, string][] = [
   [/\s*[·•▪◦●]\s*/g, ', '], // "React · Next.js" -> "React, Next.js"
@@ -52,8 +60,8 @@ export function atsText(s: string): string {
     .trim();
 }
 
-const dates = (start: string | undefined, end: string) => (start ? `${start} - ${end}` : end);
-const join = (parts: (string | undefined)[]) => parts.map((p) => p?.trim()).filter(Boolean).join(' | ');
+const dates = (start: string | undefined, end: string | undefined) => (start && end ? `${start} - ${end}` : (start ?? end ?? ''));
+const commas = (parts: (string | undefined)[]) => parts.map((p) => p?.trim()).filter(Boolean).join(', ');
 
 /** "linkedin.com/in/x" -> "https://linkedin.com/in/x", so the link works when clicked. */
 const href = (s: string) => (/^https?:\/\//i.test(s) ? s : `https://${s}`);
@@ -78,36 +86,38 @@ export function cvBlocks(cv: Cv): Block[] {
 
   const skillRows = Object.entries(cv.skills).filter(([, list]) => list.length);
   if (skillRows.length) {
-    blocks.push({ kind: 'heading', text: 'Skills' });
+    blocks.push({ kind: 'heading', text: 'Technical Skills' });
     for (const [cat, list] of skillRows) blocks.push({ kind: 'labelled', label: t(cat), text: t(list.join(', ')) });
   }
 
   if (cv.experience.length) {
     blocks.push({ kind: 'heading', text: 'Work Experience' });
     for (const e of cv.experience) {
-      blocks.push({ kind: 'entry', title: t(e.role), meta: t(join([e.company, e.location, dates(e.start, e.end)])), bullets: e.bullets.map(t) });
+      blocks.push({ kind: 'entry', title: t(e.role), detail: t(commas([e.company, e.location])), when: t(dates(e.start, e.end)), bullets: e.bullets.map(t) });
     }
   }
 
-  if (cv.projects.length) {
-    blocks.push({ kind: 'heading', text: 'Projects' });
-    for (const p of cv.projects) {
-      const when = p.end ? dates(p.start, p.end) : p.start;
-      const meta = join([p.stack.length ? `Technologies: ${p.stack.join(', ')}` : undefined, p.link && shown(p.link), when]);
-      blocks.push({ kind: 'entry', title: t(p.name), meta: t(meta), bullets: p.bullets.map(t) });
+  // Projects keep their own sections ("Automation Projects", "Homelab Projects"...), in the order they first appear.
+  const sections = [...new Set(cv.projects.map((p) => p.section || 'Projects'))];
+  for (const section of sections) {
+    blocks.push({ kind: 'heading', text: t(section) });
+    for (const p of cv.projects.filter((x) => (x.section || 'Projects') === section)) {
+      const detail = commas([p.subtitle, ...p.stack, p.link && shown(p.link)]);
+      blocks.push({ kind: 'entry', title: t(p.name), detail: t(detail), when: t(dates(p.start, p.end)), bullets: p.bullets.map(t) });
     }
   }
 
   if (cv.education.length) {
     blocks.push({ kind: 'heading', text: 'Education' });
     for (const e of cv.education) {
-      blocks.push({ kind: 'entry', title: t(e.degree), meta: t(join([e.school, e.location, dates(e.start, e.end)])), bullets: e.details.map(t) });
+      blocks.push({ kind: 'entry', title: t(e.degree), detail: t(commas([e.school, e.location])), when: t(dates(e.start, e.end)), bullets: e.details.map(t) });
     }
   }
 
-  if (cv.certifications.length) {
-    blocks.push({ kind: 'heading', text: 'Certifications' });
-    for (const cert of cv.certifications) blocks.push({ kind: 'entry', title: t(cert), meta: '', bullets: [] });
+  const extras = [...cv.certifications, ...cv.interests].map(t).filter(Boolean);
+  if (extras.length) {
+    blocks.push({ kind: 'heading', text: cv.interests.length ? 'Certifications and Interests' : 'Certifications' });
+    blocks.push({ kind: 'list', items: extras });
   }
 
   return blocks;
@@ -125,7 +135,9 @@ export function cvPlainText(cv: Cv): string {
         case 'labelled':
           return `${b.label}: ${b.text}`;
         case 'entry':
-          return [b.title, b.meta, ...b.bullets.map((x) => `- ${x}`)].filter(Boolean).join('\n');
+          return [`${b.title}${entryTail(b)}`, ...b.bullets.map((x) => `- ${x}`)].join('\n');
+        case 'list':
+          return b.items.map((x) => `- ${x}`).join('\n');
         default:
           return b.text;
       }
