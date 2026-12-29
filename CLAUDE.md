@@ -26,7 +26,7 @@ It is also a portfolio piece: keep the code clean, typed, tested and easy to rea
 - **AI:** Gemini (free, the default), Claude (`AI_PROVIDER=claude`) or a local model through Ollama (`AI_PROVIDER=ollama`, no key; the user's homelab runs it on a GTX 1060). All calls go through `AiService`, which asks for JSON matching a schema and checks it with Zod.
 - **CV files:** PDFKit (PDF) and docx (Word), both drawn from one shared layout
 - **Dashboard:** React 19 + Vite, plain CSS, installable web app
-- **Hosting (all free):** the user's homelab runs the pipeline nightly with the local AI (`deploy/homelab`, GitHub Actions skips itself when the repo variable `RUN_ON=homelab`); before that GitHub Actions ran it, Render hosts the API, Vercel hosts the dashboard, cron-job.org starts the runs on time
+- **Hosting (all free):** the user's homelab runs everything since 2026-12-29 (`deploy/homelab`): local AI, Postgres, API and dashboard on port 8096 (Tailscale only, no login: nginx adds the token), nightly pipeline, ntfy messages; no cloud keys. GitHub Actions skips itself when the repo variable `RUN_ON=homelab`. The older cloud setup still works for others: GitHub Actions pipeline, Render API, Vercel dashboard, Neon database, cron-job.org
 - **Tests:** Node's built-in test runner via `tsx --test`
 
 ## Folder structure
@@ -99,11 +99,13 @@ npm run typecheck
 | `JOOBLE_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | No | Optional extra sources |
 | `DISABLE_REMOTIVE` | No | Skips Remotive (set on manual runs to respect its limit) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `DASHBOARD_URL` | No | Telegram message after each run |
+| `NTFY_URL` | No | Full private ntfy topic address: one message per new job (Apply / CV & letter buttons) + summary. Used on the homelab instead of Telegram |
+| `POSTGRES_PASSWORD` | Homelab | Password of the local Postgres container (`deploy/homelab/compose.yml` builds `DATABASE_URL` from it) |
 | `GITHUB_REPO`, `GITHUB_DISPATCH_TOKEN` | No | Lets the dashboard's Run now button start the workflow |
 | `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_NUM_CTX`, `OLLAMA_TIMEOUT_MS` | For Ollama | Local model address and choice (default `qwen2.5:7b-instruct-q4_K_M`, 12k context) |
 | `RUN_NOW_TARGET`, `RUN_NOW_NTFY_URL` | No | `homelab`: Run now saves a `RunRequest` and pings a private ntfy topic the home server watches |
 
-`apps/web/.env`: `VITE_API_URL` (the API address).
+`apps/web/.env`: `VITE_API_URL` (the API address). `VITE_NO_LOGIN=true` hides the login screen; only for the homelab build, where nginx adds the token (`deploy/homelab/nginx.conf.template`).
 
 Never commit `.env` files or `cv/base-cv.json`. GitHub Actions logs are public, so never print secrets or the database address.
 

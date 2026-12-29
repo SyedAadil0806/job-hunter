@@ -3,7 +3,7 @@
 #   run.sh nightly   full run (systemd timer, once a night)
 #   run.sh poll      checks the private ntfy topic for the dashboard's Run now button
 #   run.sh now       full run right away (by hand)
-# Needs: docker compose, nvidia-smi (for the GPU heat guard), .env next to compose.yml.
+# Needs: docker compose, nvidia-smi (for the GPU heat guard), .env and cv/base-cv.json next to compose.yml.
 set -uo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 DIR="${JOB_HUNTER_DIR:-$PWD}"; cd "$DIR"
@@ -39,16 +39,21 @@ guard() {
   done
 }
 
-telegram() {
-  local token chat; token="$(envval TELEGRAM_BOT_TOKEN)"; chat="$(envval TELEGRAM_CHAT_ID)"
+# Problems go to ntfy and/or Telegram, whichever is set up in .env.
+alert() {
+  local token chat ntfy; token="$(envval TELEGRAM_BOT_TOKEN)"; chat="$(envval TELEGRAM_CHAT_ID)"; ntfy="$(envval NTFY_URL)"
   [ -n "$token" ] && [ -n "$chat" ] && curl -fsS --max-time 20 "https://api.telegram.org/bot$token/sendMessage" \
-    --data-urlencode "chat_id=$chat" --data-urlencode "text=$1" >/dev/null || true
+    --data-urlencode "chat_id=$chat" --data-urlencode "text=$1" >/dev/null
+  [ -n "$ntfy" ] && curl -fsS --max-time 20 -H "Title: Job Hunter problem" -H "Priority: 4" -d "$1" "$ntfy" >/dev/null
+  return 0
 }
 
-docker compose up -d ollama >/dev/null 2>&1
-dc build -q job >>"$LOG" 2>&1 || { say "build failed"; telegram "⚠️ Job Hunter (homelab): the build failed. See logs/run.log."; exit 1; }
+docker compose up -d ollama db >/dev/null 2>&1
+dc build -q job web >>"$LOG" 2>&1 || { say "build failed"; alert "⚠️ Job Hunter (homelab): the build failed. See logs/run.log."; exit 1; }
+# New code: the dashboard and API restart only if their image changed.
+[ "$MODE" = nightly ] && docker compose up -d api web >>"$LOG" 2>&1
 job sh -c 'npm run db:upgrade >/dev/null && npx prisma db push --skip-generate >/dev/null' >>"$LOG" 2>&1 \
-  || { say "database check failed"; telegram "⚠️ Job Hunter (homelab): could not reach the database."; exit 1; }
+  || { say "database check failed"; alert "⚠️ Job Hunter (homelab): could not reach the database."; exit 1; }
 
 case "$MODE" in
   nightly|now) id="$(job node dist/pipeline/run-requests.js claim --nightly 2>>"$LOG")" ;;
@@ -64,7 +69,7 @@ if job node dist/pipeline/run.js "--only=${STEPS:-collect,score,tailor,leads,eve
   ok=ok; say "run $id finished"
 else
   ok=failed; say "run $id FAILED"
-  telegram "⚠️ Job Hunter (homelab) run failed. See logs/run.log on the homelab."
+  alert "⚠️ Job Hunter (homelab) run failed. See logs/run.log on the homelab."
 fi
 job node dist/pipeline/run-requests.js finish "$id" "$ok" >>"$LOG" 2>&1
 [ -n "${KUMA_PUSH_URL:-$(envval KUMA_PUSH_URL)}" ] && curl -fsS --max-time 15 "${KUMA_PUSH_URL:-$(envval KUMA_PUSH_URL)}?status=$([ $ok = ok ] && echo up || echo down)&msg=run%20$ok" >/dev/null || true

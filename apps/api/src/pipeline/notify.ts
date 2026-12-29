@@ -155,3 +155,91 @@ export async function sendTelegram(text: string): Promise<boolean> {
     return false;
   }
 }
+
+/** The digest as plain text for ntfy: links become their text, tags go away. */
+export function digestToPlain(html: string): string {
+  return html
+    .replace(/<a href="[^"]*">([^<]*)<\/a>/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+export interface NtfyMessage {
+  title: string;
+  message: string;
+  click?: string;
+  actions?: { label: string; url: string }[];
+  priority?: number;
+}
+
+/**
+ * ntfy messages for a run: one per new job (tap = the job post; buttons
+ * "Apply" and "CV & letter"), then the summary. ntfy shows ~30 lines,
+ * so each job gets its own message instead of one long list.
+ */
+const NTFY_MAX_JOBS = 8;
+
+export function ntfyMessages(input: DigestInput): NtfyMessage[] {
+  const dash = input.dashboardUrl?.replace(/\/$/, '');
+  const out: NtfyMessage[] = [];
+  for (const j of input.newlyReady.slice(0, NTFY_MAX_JOBS)) {
+    const actions: { label: string; url: string }[] = [];
+    if (j.url) actions.push({ label: 'Apply', url: j.url });
+    if (dash && j.id) actions.push({ label: 'CV & letter', url: `${dash}/?job=${encodeURIComponent(j.id)}` });
+    out.push({
+      title: `${j.score === null ? '' : `${j.score.toFixed(1)}/5 · `}${j.title}`.slice(0, 200),
+      message: [`${j.company}, ${j.location}`, j.knows ? `You know ${j.knows}` : ''].filter(Boolean).join('\n'),
+      click: dash && j.id ? `${dash}/?job=${encodeURIComponent(j.id)}` : j.url,
+      actions,
+      priority: j.score !== null && j.score >= 4 ? 4 : 3,
+    });
+  }
+  const summary = digestToPlain(buildDigest(input))
+    // The jobs already came as their own messages above.
+    .split('\n')
+    .filter((l) => !input.newlyReady.slice(0, NTFY_MAX_JOBS).some((j) => l.includes(j.title) && l.includes(j.company)))
+    .join('\n')
+    .replace(/Tap a title to apply\. Tap "CV & letter" to get them ready first\.\n?/, 'Each job above has Apply and CV & letter buttons.\n');
+  out.push({ title: 'Job Hunter', message: summary.slice(0, 3500), click: dash, priority: 2 });
+  return out;
+}
+
+/** Never throws, like sendTelegram. NTFY_URL is the full topic address (private). */
+export async function sendNtfy(messages: NtfyMessage[]): Promise<boolean> {
+  const url = process.env.NTFY_URL;
+  if (!url) return false;
+  const base = url.replace(/\/[^/]+\/?$/, '');
+  const topic = url.replace(/\/$/, '').split('/').pop();
+  let ok = true;
+  for (const m of messages) {
+    try {
+      const res = await fetch(base, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          topic,
+          title: m.title,
+          message: m.message || ' ',
+          click: m.click,
+          priority: m.priority,
+          actions: m.actions?.map((a) => ({ action: 'view', label: a.label, url: a.url, clear: false })),
+        }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) {
+        ok = false;
+        console.error(`ntfy message failed: HTTP ${res.status}`);
+      }
+    } catch {
+      ok = false;
+      console.error('ntfy message failed: could not reach ntfy');
+    }
+    // ntfy.sh limits bursts; a short gap keeps every message.
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  return ok;
+}

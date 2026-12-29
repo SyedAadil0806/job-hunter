@@ -83,3 +83,22 @@ test('follow-ups are listed with a link, and the last one says so', () => {
   assert.match(text, /• No reply from Sara Ahmed \(Acme\) after 5 days\. Send a short nudge\. · <a href="https:\/\/x\.vercel\.app\/\?job=j1">Open<\/a>/);
   assert.match(text, /Applied to React Dev @ Beta 17 days ago, no news\. If still nothing, mark it Ghosted\. \(last reminder\)/);
 });
+
+test('ntfy: one message per ready job with Apply and CV buttons, then a plain summary', async () => {
+  const { ntfyMessages } = await import('./notify');
+  const msgs = ntfyMessages({
+    newJobs: 3,
+    newlyReady: [{ id: 'j1', title: 'Full Stack Developer', company: 'Careem', location: 'Dubai', score: 4.2, url: 'https://jobs.example/1' }],
+    errors: [],
+    tailorRan: true,
+    dashboardUrl: 'http://dash.local/',
+  });
+  assert.equal(msgs.length, 2);
+  assert.equal(msgs[0].title, '4.2/5 · Full Stack Developer');
+  assert.deepEqual(msgs[0].actions, [
+    { label: 'Apply', url: 'https://jobs.example/1' },
+    { label: 'CV & letter', url: 'http://dash.local/?job=j1' },
+  ]);
+  assert.doesNotMatch(msgs[1].message, /<|&amp;|Careem/);
+  assert.match(msgs[1].message, /1 new job ready/);
+});
