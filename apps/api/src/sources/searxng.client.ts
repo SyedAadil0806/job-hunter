@@ -14,9 +14,13 @@ export const searxngBase = () => process.env.SEARXNG_URL?.replace(/\/$/, '') || 
 export const numberedResults = (results: SearxResult[]) =>
   results.map((r, i) => `[${i}] ${r.title ?? ''}\n${(r.content ?? '').slice(0, 400)}`).join('\n\n');
 
-/** One search on the homelab's SearXNG. Results from the last month only. */
-export async function searxSearch(base: string, q: string, timeRange: 'month' | 'week' = 'month'): Promise<SearxResult[]> {
-  const params = new URLSearchParams({ q, format: 'json', language: 'en', time_range: timeRange });
+/**
+ * One search on the homelab's SearXNG. Results from the last month by default.
+ * `null` searches any time: only Brave and Google can filter by date, so
+ * without it Yahoo, Mojeek and Startpage answer too. Callers must then check dates.
+ */
+export async function searxSearch(base: string, q: string, timeRange: 'month' | 'week' | null = 'month'): Promise<SearxResult[]> {
+  const params = new URLSearchParams({ q, format: 'json', language: 'en', ...(timeRange ? { time_range: timeRange } : {}) });
   const data = await fetchJson<{ results?: SearxResult[] }>(`${base}/search?${params}`, {}, { retries: 1 });
   // Brave sometimes returns broken links like "http:///go/...".
   return (data.results ?? []).filter((r) => r.url && !/^https?:\/\/\//.test(r.url));
