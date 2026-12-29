@@ -101,7 +101,7 @@ export function JobCard({ job, sourceLabel, onOpen, onChange }: Props) {
           </button>
         ) : (
           <button className="btn" disabled={!!busy} onClick={() => run('tailor', () => api.tailor(job.id))}>
-            {busy === 'tailor' ? 'Tailoring… (~20s)' : 'Make CV'}
+            {busy === 'tailor' ? 'Tailoring… (~3 min)' : 'Make CV'}
           </button>
         )}
         <button className="btn ghost" onClick={onOpen}>

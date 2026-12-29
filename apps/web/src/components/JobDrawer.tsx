@@ -166,7 +166,7 @@ export function JobDrawer({ id, sourceLabel, onClose, onChange }: Props) {
               </>
             ) : (
               <button className="btn primary" disabled={busy} onClick={remake}>
-                {busy ? 'Tailoring… (~20s)' : 'Make CV and cover letter'}
+                {busy ? 'Tailoring… (~3 min)' : 'Make CV and cover letter'}
               </button>
             )}
 
