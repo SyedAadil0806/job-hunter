@@ -3,7 +3,7 @@ import { GoogleGenAI } from '@google/genai';
 import { Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 
-export type Provider = 'gemini' | 'claude';
+export type Provider = 'gemini' | 'claude' | 'ollama';
 
 export interface StructuredRequest<T extends z.ZodTypeAny> {
   /** "score" uses the cheap/fast model, "tailor" uses the stronger one. */
@@ -31,12 +31,15 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const DEFAULT_MODELS: Record<Provider, Record<'score' | 'tailor', string>> = {
   gemini: { score: 'gemini-flash-lite-latest', tailor: 'gemini-flash-latest' },
   claude: { score: 'claude-haiku-5-5', tailor: 'claude-sonnet-5-5' },
+  // A local model on your own computer (Ollama). One model does both jobs, so it stays loaded.
+  ollama: { score: 'qwen2.5:7b-instruct-q4_K_M', tailor: 'qwen2.5:7b-instruct-q4_K_M' },
 };
 
 const DEFAULT_GEMINI_FALLBACKS = 'gemini-flash-latest,gemini-flash-lite-latest';
 
 /**
- * One place for all AI calls. Pick the provider with AI_PROVIDER=gemini|claude.
+ * One place for all AI calls. Pick the provider with AI_PROVIDER=gemini|claude|ollama.
+ * ollama = a local model (OLLAMA_URL), no key and nothing leaves your computer.
  * If AI_PROVIDER is not set, it uses whichever key you have (Gemini first, since it's free).
  * Every answer is forced into a JSON schema and checked with zod.
  */
@@ -52,7 +55,7 @@ export class AiService {
 
   get provider(): Provider | undefined {
     const wanted = process.env.AI_PROVIDER?.trim().toLowerCase();
-    if (wanted === 'gemini' || wanted === 'claude') return wanted;
+    if (wanted === 'gemini' || wanted === 'claude' || wanted === 'ollama') return wanted;
     if (process.env.GEMINI_API_KEY) return 'gemini';
     if (process.env.ANTHROPIC_API_KEY) return 'claude';
     return undefined;
@@ -60,26 +63,30 @@ export class AiService {
 
   isEnabled(): boolean {
     const p = this.provider;
+    if (p === 'ollama') return Boolean(process.env.OLLAMA_URL?.trim());
     return p === 'gemini' ? Boolean(process.env.GEMINI_API_KEY) : p === 'claude' ? Boolean(process.env.ANTHROPIC_API_KEY) : false;
   }
 
   /** Human-readable reason the AI is off, for logs and run summaries. */
   disabledReason(): string {
     const p = this.provider;
-    if (!p) return 'No AI key set (add GEMINI_API_KEY for free, or ANTHROPIC_API_KEY)';
+    if (!p) return 'No AI key set (add GEMINI_API_KEY for free, or ANTHROPIC_API_KEY, or AI_PROVIDER=ollama with OLLAMA_URL)';
+    if (p === 'ollama') return 'AI_PROVIDER is ollama but OLLAMA_URL is not set';
     return `AI_PROVIDER is ${p} but ${p === 'gemini' ? 'GEMINI_API_KEY' : 'ANTHROPIC_API_KEY'} is not set`;
   }
 
   modelFor(task: 'score' | 'tailor'): string {
     const p = this.provider ?? 'gemini';
     const env = process.env[`${p.toUpperCase()}_${task.toUpperCase()}_MODEL`];
-    return env?.trim() || DEFAULT_MODELS[p][task];
+    const shared = p === 'ollama' ? process.env.OLLAMA_MODEL : undefined;
+    return env?.trim() || shared?.trim() || DEFAULT_MODELS[p][task];
   }
 
   async structured<T extends z.ZodTypeAny>(req: StructuredRequest<T>): Promise<z.infer<T>> {
     if (!this.isEnabled()) throw new Error(this.disabledReason());
     this.lastModel = undefined;
-    const raw = this.provider === 'gemini' ? await this.callGemini(req) : await this.callClaude(req);
+    const p = this.provider;
+    const raw = p === 'gemini' ? await this.callGemini(req) : p === 'ollama' ? await this.callOllama(req) : await this.callClaude(req);
     const parsed = req.validator.safeParse(raw);
     if (!parsed.success) {
       this.log.warn(`Invalid ${req.name} output: ${parsed.error.message}`);
@@ -108,6 +115,66 @@ export class AiService {
     const block = res.content.find((b) => b.type === 'tool_use');
     if (!block || block.type !== 'tool_use') throw new Error(`Claude did not return ${req.name} (stop_reason=${res.stop_reason})`);
     return block.input;
+  }
+
+  // ---------- Ollama: a local model, JSON forced by the schema ----------
+  private async callOllama<T extends z.ZodTypeAny>(req: StructuredRequest<T>): Promise<unknown> {
+    const base = process.env.OLLAMA_URL!.trim().replace(/\/+$/, '');
+    const model = this.modelFor(req.task);
+    // A small local model can take minutes for a long CV, and the GPU may be paused to cool down.
+    const timeoutMs = Number(process.env.OLLAMA_TIMEOUT_MS ?? 15 * 60_000);
+    let lastError: unknown;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const res = await fetch(`${base}/api/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(timeoutMs),
+          body: JSON.stringify({
+            model,
+            stream: false,
+            format: { type: 'object', ...req.schema },
+            messages: [
+              { role: 'system', content: `${req.system}\n\nReply only with JSON for "${req.name}": ${req.description}` },
+              { role: 'user', content: req.prompt },
+            ],
+            options: {
+              temperature: req.task === 'score' ? 0.2 : 0.5,
+              // Same size for every call, so the model is never reloaded. 12k fits CV + job + reply in 6 GB.
+              num_ctx: Number(process.env.OLLAMA_NUM_CTX ?? 12288),
+              num_predict: req.maxTokens ?? 3000,
+            },
+          }),
+        });
+        if (!res.ok) {
+          const body = await res.text().catch(() => '');
+          // A missing model will not appear on retry.
+          if (res.status === 404) throw Object.assign(new Error(`Ollama has no model "${model}" (run: ollama pull ${model})`), { fatal: true });
+          throw new Error(`Ollama HTTP ${res.status}: ${body.slice(0, 160)}`);
+        }
+        const data = (await res.json()) as { message?: { content?: string }; done_reason?: string; prompt_eval_count?: number; eval_count?: number; total_duration?: number };
+        this.log.log(
+          `${req.task} on ${model} (local): tokens in ${data.prompt_eval_count ?? '?'}, out ${data.eval_count ?? '?'}, ` +
+            `${data.total_duration ? Math.round(data.total_duration / 1e9) : '?'}s`,
+        );
+        if (data.done_reason === 'length') throw new Error('Local model reply was cut off (raise maxTokens or OLLAMA_NUM_CTX)');
+        try {
+          const json: unknown = JSON.parse(data.message?.content ?? '');
+          this.lastModel = model;
+          return json;
+        } catch {
+          throw new Error('Local model returned text that is not valid JSON');
+        }
+      } catch (e) {
+        lastError = e;
+        if ((e as { fatal?: boolean }).fatal) break;
+        if (attempt < 2) {
+          this.log.warn(`Ollama call failed (${(e as Error).message}), trying once more`);
+          await sleep(5_000);
+        }
+      }
+    }
+    throw lastError instanceof Error ? lastError : new Error(String(lastError));
   }
 
   // ---------- Gemini: JSON mode with a response schema ----------

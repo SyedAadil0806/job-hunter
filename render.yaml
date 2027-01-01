@@ -31,3 +31,8 @@ services:
         sync: false
       - key: GITHUB_DISPATCH_TOKEN
         sync: false
+      # homelab = the Run now button asks the home server instead of GitHub (deploy/homelab)
+      - key: RUN_NOW_TARGET
+        sync: false
+      - key: RUN_NOW_NTFY_URL
+        sync: false

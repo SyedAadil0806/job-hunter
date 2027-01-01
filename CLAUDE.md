@@ -23,22 +23,22 @@ It is also a portfolio piece: keep the code clean, typed, tested and easy to rea
 
 - **Language:** TypeScript everywhere, npm workspaces, Node 20+ (CI uses 22)
 - **API and pipeline:** NestJS 11, Prisma 6, PostgreSQL (Neon free tier), Zod
-- **AI:** Gemini (free, the default) or Claude (`AI_PROVIDER=claude`). All calls go through `AiService`, which asks for JSON matching a schema and checks it with Zod.
+- **AI:** Gemini (free, the default), Claude (`AI_PROVIDER=claude`) or a local model through Ollama (`AI_PROVIDER=ollama`, no key; the user's homelab runs it on a GTX 1060). All calls go through `AiService`, which asks for JSON matching a schema and checks it with Zod.
 - **CV files:** PDFKit (PDF) and docx (Word), both drawn from one shared layout
 - **Dashboard:** React 19 + Vite, plain CSS, installable web app
-- **Hosting (all free):** GitHub Actions runs the pipeline, Render hosts the API, Vercel hosts the dashboard, cron-job.org starts the runs on time
+- **Hosting (all free):** the user's homelab runs everything since 2026-12-29 (`deploy/homelab`): local AI, Postgres, API and dashboard on port 8096 (Tailscale only, no login: nginx adds the token), nightly pipeline, ntfy messages; no cloud keys. GitHub Actions skips itself when the repo variable `RUN_ON=homelab`. The older cloud setup still works for others: GitHub Actions pipeline, Render API, Vercel dashboard, Neon database, cron-job.org
 - **Tests:** Node's built-in test runner via `tsx --test`
 
 ## Folder structure
 
 ```
 apps/api/
-  prisma/schema.prisma    database: Job, CvVersion, Application, PipelineRun, Contact, Outreach, StartupLead, TechEvent
+  prisma/schema.prisma    database: Job, CvVersion, Application, PipelineRun, RunRequest, Contact, Outreach, StartupLead, TechEvent
   src/sources/            one class per job site (implements JobSource); index.ts lists them
   src/jobs/               filter.ts (cheap rules + dedupe key), collector, liveness (link checks), REST controller
   src/ai/                 ai.service (provider + model fallback), scoring.service, tailoring.service
   src/cv/                 CV schema, tailor.merge (safety rules), cv.layout, PDF and Word renderers, ats.ts (keyword coverage)
-  src/pipeline/           pipeline.service (collect -> score -> tailor), run.ts (CLI), notify (Telegram), run-now (GitHub dispatch)
+  src/pipeline/           pipeline.service (collect -> score -> tailor), run.ts (CLI), notify (Telegram), run-now (GitHub dispatch or homelab request), run-requests (homelab claim/finish CLI)
   src/config/             loads cv/base-cv.json and cv/search-config.json (or the env vars below)
   src/contacts/           people you know: LinkedIn Connections.csv import, company matching, REST
   src/outreach/           AI message drafts (referral asks, short notes); placeholders filled locally
@@ -51,6 +51,7 @@ cv/                       search-config.json (queries, filters, limits) and base
 scripts/                  cv-secret.mjs (CV -> one-line secret), telegram-setup.mjs (find chat ID)
 .github/workflows/        ci.yml (typecheck, test, build), daily-job-hunt.yml (the pipeline run)
 render.yaml               Render blueprint for the API
+deploy/homelab/           home server run: Ollama + pipeline image, run.sh (nightly, Run now via ntfy, GPU heat guard)
 ```
 
 ## Pipeline status flow
@@ -98,9 +99,13 @@ npm run typecheck
 | `JOOBLE_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | No | Optional extra sources |
 | `DISABLE_REMOTIVE` | No | Skips Remotive (set on manual runs to respect its limit) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `DASHBOARD_URL` | No | Telegram message after each run |
+| `NTFY_URL` | No | Full private ntfy topic address: one message per new job (Apply / CV & letter buttons) + summary. Used on the homelab instead of Telegram |
+| `POSTGRES_PASSWORD` | Homelab | Password of the local Postgres container (`deploy/homelab/compose.yml` builds `DATABASE_URL` from it) |
 | `GITHUB_REPO`, `GITHUB_DISPATCH_TOKEN` | No | Lets the dashboard's Run now button start the workflow |
+| `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_NUM_CTX`, `OLLAMA_TIMEOUT_MS` | For Ollama | Local model address and choice (default `qwen2.5:7b-instruct-q4_K_M`, 12k context) |
+| `RUN_NOW_TARGET`, `RUN_NOW_NTFY_URL` | No | `homelab`: Run now saves a `RunRequest` and pings a private ntfy topic the home server watches |
 
-`apps/web/.env`: `VITE_API_URL` (the API address).
+`apps/web/.env`: `VITE_API_URL` (the API address). `VITE_NO_LOGIN=true` hides the login screen; only for the homelab build, where nginx adds the token (`deploy/homelab/nginx.conf.template`).
 
 Never commit `.env` files or `cv/base-cv.json`. GitHub Actions logs are public, so never print secrets or the database address.
 
@@ -118,7 +123,7 @@ Never commit `.env` files or `cv/base-cv.json`. GitHub Actions logs are public, 
 ## Status
 
 ### Done
-- Seven sources (Remotive, Remote OK, Arbeitnow, Google Jobs, optional Adzuna, Jooble and SearXNG), each failing on its own. SearXNG runs on the user's homelab and is reached over Tailscale; it reads single job posts with schema.org JobPosting data.
+- Ten sources (Remotive, Remote OK, Arbeitnow, Google Jobs, Himalayas, We Work Remotely, company career pages on Greenhouse/Lever/Ashby from `careerBoards`, optional Adzuna, Jooble and SearXNG), each failing on its own. Career-page remote jobs count as remote only when open to the UAE, EMEA or worldwide (`remoteFromUae`). Jobs older than 30 days are dropped. SearXNG runs on the user's homelab and is reached over Tailscale; it reads single job posts with schema.org JobPosting data.
 - Rule filter: target titles, senior words, description deal-breakers, UAE on-site vs. truly remote, region locks, Emiratization roles, job age
 - Link check before scoring, combining our rules with career-ops': 404/410, clear "closed" wording (curly quotes, "until filled" sentences handled), Apply button, redirects that lose the job id. A warning instead of removal when unsure.
 - AI scoring (1-5, five factors, bands, hard stops, confidence) and tailoring, Gemini model fallback, quota handling

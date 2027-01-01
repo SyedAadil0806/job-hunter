@@ -6,7 +6,8 @@ import { z } from 'zod';
  */
 export const ExperienceSchema = z.object({
   role: z.string(),
-  company: z.string(),
+  /** Can be empty, e.g. for freelance work ("Freelance Developer, UAE"). */
+  company: z.string().default(''),
   location: z.string().optional(),
   /** Leave out for a single-year entry like "2021". */
   start: z.string().optional(),
@@ -15,7 +16,11 @@ export const ExperienceSchema = z.object({
 });
 
 export const ProjectSchema = z.object({
+  /** The CV section this project is listed under, e.g. "Automation Projects". */
+  section: z.string().default('Projects'),
   name: z.string(),
+  /** Shown after the name, e.g. "Client Project". */
+  subtitle: z.string().optional(),
   stack: z.array(z.string()).default([]),
   link: z.string().optional(),
   /** Optional, e.g. "Nov 2026" and "Present". */
@@ -56,6 +61,8 @@ export const CvSchema = z.object({
   projects: z.array(ProjectSchema).default([]),
   education: z.array(EducationSchema).default([]),
   certifications: z.array(z.string()).default([]),
+  /** Shown with the certifications ("Certifications and Interests"). */
+  interests: z.array(z.string()).default([]),
 });
 
 export type Cv = z.infer<typeof CvSchema>;

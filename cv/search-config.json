@@ -152,11 +152,44 @@
     "de"
   ],
   "joobleLocations": [],
+  "careerBoards": {
+    "greenhouse": [
+      "careem",
+      "tamara",
+      "gitlab",
+      "vercel",
+      "canonical",
+      "mozilla",
+      "airtable",
+      "mattermost",
+      "elastic",
+      "grafanalabs",
+      "netlify",
+      "remote"
+    ],
+    "lever": [
+      "toptal"
+    ],
+    "ashby": [
+      "ziina",
+      "leantech",
+      "rain",
+      "getground",
+      "thndr",
+      "supabase",
+      "n8n",
+      "posthog",
+      "zapier",
+      "clickup",
+      "linear",
+      "replit"
+    ]
+  },
   "limits": {
     "maxScorePerRun": 60,
     "maxTailorPerRun": 60,
     "minScoreToTailor": 4.0,
-    "maxJobAgeDays": 7,
+    "maxJobAgeDays": 30,
     "maxUndatedAgeDays": 30
   }
 }

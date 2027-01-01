@@ -59,12 +59,12 @@ export function ReachOut({ job }: { job: JobDetail }) {
       <div className="actions wrap">
         {job.contacts.map((c) => (
           <button key={c.id} className="btn primary" disabled={!!busy} onClick={() => draft(c.id, { contactId: c.id })}>
-            {busy === c.id ? 'Writing… (~10s)' : `Ask ${c.firstName} for a referral`}
+            {busy === c.id ? 'Writing… (~1 min)' : `Ask ${c.firstName} for a referral`}
           </button>
         ))}
         {AUDIENCES.map((a) => (
           <button key={a.id} className="btn ghost" disabled={!!busy} onClick={() => draft(a.id, { audience: a.id })}>
-            {busy === a.id ? 'Writing… (~10s)' : `Note to ${a.label}`}
+            {busy === a.id ? 'Writing… (~1 min)' : `Note to ${a.label}`}
           </button>
         ))}
       </div>

@@ -3,7 +3,7 @@ import { appendFileSync } from 'node:fs';
 import { NestFactory } from '@nestjs/core';
 import { PipelineModule } from '../app.module';
 import { FollowUpsService } from '../followups/followups.service';
-import { buildDigest, sendTelegram } from './notify';
+import { buildDigest, ntfyMessages, sendNtfy, sendTelegram } from './notify';
 import { ALL_STEPS, PipelineService, Step } from './pipeline.service';
 
 /**
@@ -37,21 +37,22 @@ async function main() {
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
     }
 
-    // Reminders go only to your private Telegram, never to the public run summary above.
+    // Reminders go only to your private Telegram or ntfy topic, never to the public run summary above.
     const followUps = app.get(FollowUpsService);
     const due = await followUps.due();
-    const sent = await sendTelegram(
-      buildDigest({
-        newJobs: result.newJobs,
-        newlyReady: result.newlyReady,
-        errors: result.errors,
-        tailorRan: steps.includes('tailor'),
-        dashboardUrl: process.env.DASHBOARD_URL,
-        followUps: due,
-        newLeads: result.newLeads,
-        newEvents: result.newEvents,
-      }),
-    );
+    const digest = {
+      newJobs: result.newJobs,
+      newlyReady: result.newlyReady,
+      errors: result.errors,
+      tailorRan: steps.includes('tailor'),
+      dashboardUrl: process.env.DASHBOARD_URL,
+      followUps: due,
+      newLeads: result.newLeads,
+      newEvents: result.newEvents,
+    };
+    // Telegram and/or ntfy, whichever is set up.
+    const [telegram, ntfy] = await Promise.all([sendTelegram(buildDigest(digest)), sendNtfy(ntfyMessages(digest))]);
+    const sent = telegram || ntfy;
     // Only move reminders on once they reached you, so none gets lost.
     if (sent) await followUps.markReminded(due);
   } finally {

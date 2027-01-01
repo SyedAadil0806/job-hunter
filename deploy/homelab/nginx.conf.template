@@ -1,0 +1,22 @@
+# Dashboard + API on one address. Only reachable over Tailscale (see compose ports),
+# so nginx adds the API token itself and the dashboard needs no login.
+server {
+  listen 80;
+  root /usr/share/nginx/html;
+  add_header X-Robots-Tag noindex always;
+  add_header X-Frame-Options DENY always;
+  add_header Referrer-Policy no-referrer always;
+
+  location /api/ {
+    proxy_pass http://jobhunter_api:3000/;
+    proxy_set_header x-api-token "${DASHBOARD_TOKEN}";
+    proxy_set_header Host $host;
+    # Making a CV on the local AI takes a few minutes.
+    proxy_read_timeout 900s;
+    client_max_body_size 10m;
+  }
+
+  location / {
+    try_files $uri /index.html;
+  }
+}

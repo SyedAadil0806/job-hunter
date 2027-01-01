@@ -22,7 +22,8 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 export function App() {
-  const [authed, setAuthed] = useState(Boolean(token.get()));
+  // On the homelab the web server adds the token itself (VITE_NO_LOGIN), so there is no login screen.
+  const [authed, setAuthed] = useState(import.meta.env.VITE_NO_LOGIN === 'true' || Boolean(token.get()));
   // Links from Telegram can open a tab directly: /?tab=leads
   const [tab, setTab] = useState<Tab>(() => {
     const asked = new URLSearchParams(window.location.search).get('tab');

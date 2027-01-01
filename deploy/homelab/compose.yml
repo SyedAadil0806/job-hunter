@@ -1,0 +1,104 @@
+# Job Hunter on a home server, with no cloud accounts or keys:
+#   ollama  local AI on the NVIDIA GPU
+#   db      Postgres (the jobs, CVs and tracker)
+#   api     the API the dashboard talks to
+#   web     the dashboard + /api, on port 8096
+#   job     the nightly pipeline (started by run.sh, never kept running)
+# Only the dashboard listens on the network (127.0.0.1 here; add your VPN address, never 0.0.0.0).
+# Copy to your server folder next to .env and cv/base-cv.json, and set JOB_HUNTER_SRC to this repo.
+x-app: &app
+  build:
+    context: ${JOB_HUNTER_SRC:-../..}
+    dockerfile: deploy/homelab/Dockerfile
+    target: app
+  image: job-hunter:homelab
+  env_file: .env
+  environment: &app-env
+    AI_PROVIDER: ollama
+    OLLAMA_URL: http://jobhunter_ollama:11434
+    DATABASE_URL: postgresql://jobhunter:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@jobhunter_db:5432/jobhunter
+    RUN_NOW_TARGET: homelab
+  volumes:
+    - ./cv/base-cv.json:/app/cv/base-cv.json:ro   # your CV (private, never in git)
+  depends_on:
+    db:
+      condition: service_healthy
+  networks: [jobhunter]
+
+services:
+  ollama:
+    image: ollama/ollama:0.13.5
+    container_name: jobhunter_ollama
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    environment:
+      OLLAMA_KEEP_ALIVE: 10m        # frees GPU memory 10 minutes after the last request
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_CONTEXT_LENGTH: "12288"
+    volumes:
+      - ./ollama:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    cpus: 2
+    mem_limit: 6g
+    networks: [jobhunter]
+
+  db:
+    image: postgres:17-alpine
+    container_name: jobhunter_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jobhunter
+      POSTGRES_DB: jobhunter
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ./postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobhunter -d jobhunter"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    cpus: 1
+    mem_limit: 512m
+    networks: [jobhunter]
+
+  api:
+    <<: *app
+    container_name: jobhunter_api
+    restart: unless-stopped
+    command: ["npm", "run", "start:prod"]
+    cpus: 1
+    mem_limit: 768m
+
+  web:
+    build:
+      context: ${JOB_HUNTER_SRC:-../..}
+      dockerfile: deploy/homelab/Dockerfile
+      target: web
+    image: job-hunter-web:homelab
+    container_name: jobhunter_web
+    restart: unless-stopped
+    environment:
+      DASHBOARD_TOKEN: ${DASHBOARD_TOKEN:?set DASHBOARD_TOKEN in .env}
+    ports:
+      - "127.0.0.1:8096:80"
+    depends_on: [api]
+    cpus: 0.5
+    mem_limit: 128m
+    networks: [jobhunter]
+
+  job:
+    <<: *app
+    profiles: [run]
+    cpus: 2
+    mem_limit: 1500m
+
+networks:
+  jobhunter: {}

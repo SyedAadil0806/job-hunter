@@ -41,12 +41,26 @@ export class SearxngSource implements JobSource {
     const picked = Array.from({ length: Math.min(maxSearches, queries.length) }, (_, i) => queries[(halfDay * maxSearches + i) % queries.length]);
 
     const links = new Map<string, string>(); // urlKey -> url
+    // Links found without the date filter: their page must show a posting date.
+    const needsDate = new Set<string>();
     for (const [i, q] of picked.entries()) {
       if (i > 0) await sleep(PAUSE_BETWEEN_SEARCHES_MS);
-      for (const r of await searxSearch(base, q)) {
+      // Only Brave and Google can filter by date, and they often rate-limit a home IP.
+      // Then the search runs again without it, so Yahoo, Mojeek and Startpage answer.
+      let results = await searxSearch(base, q, 'month');
+      let anyTime = false;
+      if (!results.length) {
+        await sleep(PAUSE_BETWEEN_SEARCHES_MS);
+        results = await searxSearch(base, q, null);
+        anyTime = true;
+      }
+      for (const r of results) {
         if (!r.url || !isJobPostLink(r.url) || !looksLikeTarget(r.title ?? '', config)) continue;
         const key = urlKey(r.url);
-        if (key && !links.has(key)) links.set(key, r.url);
+        if (key && !links.has(key)) {
+          links.set(key, r.url);
+          if (anyTime) needsDate.add(key.slice(0, 300));
+        }
       }
     }
 
@@ -54,7 +68,7 @@ export class SearxngSource implements JobSource {
     const jobs: RawJob[] = [];
     for (let i = 0; i < todo.length; i += PAGES_AT_ONCE) {
       const batch = await Promise.all(todo.slice(i, i + PAGES_AT_ONCE).map(([key, url]) => this.readJob(key, url)));
-      for (const job of batch) if (job) jobs.push(job);
+      for (const job of batch) if (job && (job.postedAt || !needsDate.has(job.externalId))) jobs.push(job);
     }
     return jobs;
   }
