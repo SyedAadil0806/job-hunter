@@ -31,3 +31,16 @@ export function fitShortNote(text: string, max = SHORT_NOTE_MAX): string {
   if (sentence > max * 0.5) return cut.slice(0, sentence + 1);
   return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:]$/, '')}…`;
 }
+
+/**
+ * Small local models sometimes leave the short note empty or write only "Hi [Name],".
+ * Then the note is made from the start of the full message, without its sign-off.
+ */
+export function shortNoteOrFromMessage(note: string, message: string, max = SHORT_NOTE_MAX): string {
+  const n = note.replace(/\s+/g, ' ').trim();
+  if (n.replace(/^hi\s+\[?[\w ]+\]?,?/i, '').trim().length >= 20) return fitShortNote(n, max);
+  const body = message
+    .replace(/\n+(?:best|kind regards|regards|thanks|thank you|cheers)[^\n]*(?:\n[^\n]*)?\s*$/i, '')
+    .replace(/\n+\[my name\]\s*$/i, '');
+  return fitShortNote(body, max);
+}

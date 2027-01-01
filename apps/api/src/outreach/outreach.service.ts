@@ -6,10 +6,11 @@ import { cvForScoring } from '../ai/scoring.service';
 import { loadBaseCv } from '../config/profile.loader';
 import { firstFollowUp } from '../followups/follow-up.rules';
 import { PrismaService } from '../prisma/prisma.service';
-import { fillPlaceholders, fitShortNote } from './fill';
+import { fillPlaceholders, shortNoteOrFromMessage } from './fill';
 
 const DraftSchema = z.object({
-  shortNote: z.string().min(20),
+  // Checked after the reply: an empty note is made from the message (shortNoteOrFromMessage).
+  shortNote: z.string().default(''),
   message: z.string().min(40),
 });
 
@@ -132,7 +133,7 @@ export class OutreachService {
         leadId: lead?.id,
         contactId: contact?.id,
         kind,
-        shortNote: fitShortNote(fillPlaceholders(draft.shortNote, fill)),
+        shortNote: shortNoteOrFromMessage(fillPlaceholders(draft.shortNote, fill), fillPlaceholders(draft.message, fill)),
         message: fillPlaceholders(draft.message, fill).slice(0, 3000),
         model: `${this.ai.provider}:${this.ai.lastModel ?? this.ai.modelFor('tailor')}`,
       },

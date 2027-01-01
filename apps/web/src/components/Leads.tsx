@@ -106,7 +106,7 @@ function LeadCard({ lead, onChange }: { lead: StartupLead; onChange: (l: Startup
       </p>
       <div className="actions wrap">
         <button className="btn primary small" disabled={busy} onClick={draft}>
-          {busy ? 'Writing… (~10s)' : 'Draft a note to a founder'}
+          {busy ? 'Writing… (~1 min)' : 'Draft a note to a founder'}
         </button>
         {lead.status === 'SKIPPED' ? (
           <button className="btn ghost small" onClick={() => setStatus('NEW')}>
